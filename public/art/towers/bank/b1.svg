@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="Кристальный банк B1">
+ <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3cf98"/><stop offset=".45" stop-color="#296c59"/><stop offset="1" stop-color="#132f3f"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7f6b2" stop-opacity=".54"/><stop offset=".54" stop-color="#0d3349" stop-opacity=".35"/><stop offset="1" stop-color="#efffd4" stop-opacity=".67"/></linearGradient><radialGradient id="aura"><stop stop-color="#a7f6b2" stop-opacity=".4"/><stop offset="1" stop-color="#a7f6b2" stop-opacity="0"/></radialGradient></defs>
+ <circle cx="64" cy="60" r="47" fill="url(#aura)"/>
+ <ellipse cx="64" cy="111" rx="39" ry="8" fill="#062737" opacity=".45"/>
+ <path d="M28 95 40 82H88L100 95 93 109H35Z" fill="url(#metal)" stroke="#e6c28b" stroke-width="3"/>
+ <path d="M36 96H92L85 103H43Z" fill="#296c59" stroke="#a7f6b2" stroke-width="1.6"/>
+ <path d="M35 107H93" stroke="#ffe1ac" stroke-width="2.2"/>
+ <circle cx="42" cy="99" r="2.5" fill="#e6c187"/><circle cx="86" cy="99" r="2.5" fill="#e6c187"/>
+ <path d="M45 83V70H83V83L88 88H40Z" fill="url(#metal)" stroke="#e4be85" stroke-width="2"/>
+ <path d="M53 74H75" stroke="#a7f6b2" stroke-width="3" opacity=".8"/>
+ <circle cx="64" cy="81" r="7" fill="#0e3f4a" stroke="#b58b5e" stroke-width="2"/>
+ <g transform="translate(64 81) scale(0.22)"><path d="M0 -19 13 -4 10 11 0 19 -12 7 -13 -4Z" fill="#a7f6b2" stroke="#e7fffa" stroke-width="1.4"/><path d="M0 -19V19L-13 -4Z" fill="#ffffff" opacity=".35"/><path d="M0 -19 13 -4 0 3 -13 -4Z" fill="#ffffff" opacity=".18"/><path d="M-12 7 0 3 10 11" fill="none" stroke="#10435d" opacity=".6" stroke-width="1.5"/></g>
+ <path d="M45 70 48 49 64 41 80 49 83 70Z" fill="url(#glass)" stroke="#a7f6b2" stroke-width="2.5"/>
+ <path d="M31 44 42 33 50 40V70L40 78 30 70Z" fill="#35675b" stroke="#bffba9" stroke-width="2.6"/><g transform="translate(64 55) scale(0.6)"><path d="M0 -19 13 -4 10 11 0 19 -12 7 -13 -4Z" fill="#a7f6b2" stroke="#e7fffa" stroke-width="1.4"/><path d="M0 -19V19L-13 -4Z" fill="#ffffff" opacity=".35"/><path d="M0 -19 13 -4 0 3 -13 -4Z" fill="#ffffff" opacity=".18"/><path d="M-12 7 0 3 10 11" fill="none" stroke="#10435d" opacity=".6" stroke-width="1.5"/></g><path d="M49 71V46L64 38 79 46V71Z" fill="#346c66" stroke="#a7f6b2" stroke-width="2" opacity="0.7"/>
+ <path d="M64 12V22M59 17H69M18 44V54M13 49H23M107 35V45M102 40H112" stroke="#a7f6b2" stroke-width="1.6" opacity=".8"/></svg>
