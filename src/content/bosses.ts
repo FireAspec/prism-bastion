@@ -29,12 +29,12 @@ function defineBoss(spec:BossSpec):EnemyDef{
 const BOSSES:EnemyDef[] = [
   defineBoss({
     id:'boss-carapace',name:'Панцирник',color:'#e9a968',shape:'hex',
-    description:'Волна 10 · Бронированные створки раскрываются на 70% и 35% HP. Светящиеся швы подсказывают, где полезно бронепробитие; из трещин выходят железные осколки.',
+    description:'Волна 10 · При 70% и 35% HP раскрываются створки, щит больше не восстанавливается. На 12% HP обнажается ядро и босс ускоряется. Бронепробитие и массовый урон помогают против железной свиты.',
     hp:6000,speed:18,bounty:350,leak:35,radius:40,armor:5,shield:300,controlFactor:0.36,
     resist:{kinetic:0.10,frost:0.12},
     layers:[[700,40,'#f5d7a3'],[1000,55,'#dba76e'],[1100,70,'#ba774a'],[1400,85,'#80513c'],[1800,100,'#4a393c']],
     phases:[
-      {atHealth:0.70,shield:170,speedMul:1,spawn:'iron',count:2,interval:0.65},
+      {atHealth:0.70,shield:0,speedMul:1,spawn:'iron',count:2,interval:0.65},
       {atHealth:0.35,shield:0,speedMul:1.12,spawn:'iron',count:3,interval:0.55},
       {atHealth:0.12,shield:0,speedMul:1.23,spawn:'iron',count:1,interval:0.65},
     ],
@@ -53,7 +53,7 @@ const BOSSES:EnemyDef[] = [
   }),
   defineBoss({
     id:'boss-mirror',name:'Зеркальный регент',color:'#b6e9f6',shape:'crown',
-    description:'Волна 40 · Три перестройки отражающей мозаики возобновляют щит и выпускают теневых осколков. Сочетайте источники урона с обнаружением: иммунитета нет.',
+    description:'Волна 40 · На 74%, 49% и 24% HP перестройки отражающей мозаики возобновляют щит и выпускают теневых осколков. Сочетайте источники урона с обнаружением: иммунитета нет.',
     hp:65000,speed:17,bounty:1800,leak:55,radius:48,armor:8,shield:14000,controlFactor:0.27,
     resist:{energy:0.32,kinetic:0.13,frost:0.12},
     layers:[[5000,170,'#e2fbff'],[7000,210,'#bde9f1'],[9000,250,'#94c6e4'],[11000,300,'#6f9dc4'],[13000,370,'#526a99'],[20000,500,'#383e73']],
@@ -89,7 +89,7 @@ const BOSSES:EnemyDef[] = [
   }),
   defineBoss({
     id:'boss-eclipse',name:'Затмение',color:'#d9b4ff',shape:'crown',
-    description:'Волна 100 · Поначалу защищено бронёй, затем поднимает щиты, а под конец раскрывает крылья и ускоряется с двумя глашатаями.',
+    description:'Волна 100 · Поначалу защищено бронёй; на 75% и 49% HP поднимает щиты, на 23% HP раскрывает крылья и ускоряется с двумя глашатаями. Бронепробитие и урон щитам работают без иммунитета.',
     hp:800000,speed:15,bounty:14000,leak:100,radius:58,armor:34,shield:0,controlFactor:0.16,
     resist:{energy:0.24,fire:0.20,electric:0.16,kinetic:0.10},
     layers:[[60000,1200,'#f8e0ff'],[80000,1400,'#dbc1f5'],[100000,1700,'#b3a1dc'],[120000,1900,'#9983c4'],[130000,2200,'#795d9b'],[140000,2500,'#5a427c'],[170000,3100,'#302d59']],
@@ -103,3 +103,12 @@ const BOSSES:EnemyDef[] = [
 
 /** Deep copies prevent battle state, saves or other runs mutating shared content. */
 export function getBosses():EnemyDef[]{return structuredClone(BOSSES);}
+
+/** Resolve the initial or event-confirmed phase asset without consulting mutable battle state.
+ * The combat event's amount is 1..3; callers restoring a snapshot use its persisted phase.
+ */
+export function bossAssetForPhase(id:string,phase:number):string {
+  if(!BOSSES.some(b=>b.id===id)||!Number.isInteger(phase)||phase<0||phase>3)
+    throw new RangeError('Unknown boss or phase');
+  return phase===0?`/art/bosses/${id}.svg`:`/art/bosses/${id}/${id}-phase-${phase}.svg`;
+}

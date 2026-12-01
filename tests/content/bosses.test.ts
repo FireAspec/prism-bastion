@@ -1,9 +1,9 @@
 import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {describe,expect,it} from 'vitest';
-import {getBosses} from '../../src/content/bosses';
+import {bossAssetForPhase,getBosses} from '../../src/content/bosses';
 import {spawnEnemy} from '../../src/contracts/runtime';
-import type {EnemyDef,GameConfig,GameState} from '../../src/contracts';
+import type {GameConfig,GameState} from '../../src/contracts';
 
 const expected=[
   ['boss-carapace',6000,18,0.70,0.35,0.12],
@@ -14,7 +14,7 @@ const expected=[
   ['boss-eclipse',800000,15,0.75,0.49,0.23],
 ] as const;
 const knownEnemyIds=new Set([
-  'scarlet','amber','azure','moss','iron','glass','cloak','regrow','shield',
+  'scarlet','amber','lemon','jade','azure','violet','iron','glass','cloak','regrow','shield',
   'split','ruby','glacier','copper','obsidian','dart','swarm','aegis','royal',
   'hollow','prismatic','juggernaut','herald',
 ]);
@@ -112,6 +112,8 @@ describe('boss assets',()=>{
       expect(existsSync(base)).toBe(true);
       expect(existsSync(preview)).toBe(true);
       const html=readFileSync(preview,'utf8');
+      expect(html).toContain('../preview-controls.js');
+      expect(html).toContain('data-boss-wave=');
       const images=[base];
       for(let i=1;i<=3;i++){
         const file=join(artRoot,b.id,`${b.id}-phase-${i}.svg`);
@@ -120,7 +122,8 @@ describe('boss assets',()=>{
         images.push(file);
       }
       const geometry=new Set<string>();
-      for(const asset of images){
+      for(const [phase,asset] of images.entries()){
+        expect(join(process.cwd(),'public',bossAssetForPhase(b.id,phase))).toBe(asset);
         const svg=readFileSync(asset,'utf8');
         expect(svg).toMatch(/<svg[^>]*viewBox="0 0 256 256"/);
         expect(svg).toContain('</svg>');
@@ -135,6 +138,7 @@ describe('boss assets',()=>{
       expect(geometry.size).toBe(4);
     }
     expect(existsSync(join(artRoot,'preview.html'))).toBe(true);
+    expect(existsSync(join(artRoot,'preview-controls.js'))).toBe(true);
   });
 });
 
@@ -151,5 +155,50 @@ describe('frozen runtime compatibility',()=>{
     expect(spawned.paidLayers).toEqual([]);
     expect(spawned.memory.speedMul).toBe(.8);
     expect(state.events[0].kind).toBe('spawn');
+  });
+});
+
+describe('phase tuning and asset boundary',()=>{
+  it('does not regenerate the teaching boss shield after it breaks',()=>{
+    const boss=getBosses()[0];
+    expect(boss.shield).toBeGreaterThan(0);
+    expect(boss.boss!.phases.map(p=>p.shield)).toEqual([0,0,0]);
+    expect(boss.boss!.phases.slice(0,2).map(p=>p.spawn)).toEqual(['iron','iron']);
+  });
+
+  it('allows the mirror and tempest to replenish finite shields and chrono to accelerate',()=>{
+    const bosses=getBosses();
+    for(const index of [2,4]){
+      expect(bosses[index].boss!.phases.every(p=>p.shield>0)).toBe(true);
+    }
+    const speeds=bosses[3].boss!.phases.map(p=>p.speedMul);
+    expect(speeds[0]).toBeGreaterThan(1);
+    expect(speeds[1]).toBeGreaterThan(speeds[0]);
+    expect(speeds[2]).toBeGreaterThan(speeds[1]);
+    expect(bosses[5].boss!.phases[2].spawn).toBe('herald');
+  });
+
+  it('rejects invalid or non-canonical visual requests',()=>{
+    for(const value of [-1,4,1.5,NaN,Infinity])expect(()=>bossAssetForPhase('boss-carapace',value)).toThrow(RangeError);
+    for(const id of ['iron','../boss-carapace','boss-unknown'])expect(()=>bossAssetForPhase(id,1)).toThrow(RangeError);
+  });
+
+  it('keeps each scaled spawn ledger independent, including zero starting shields',()=>{
+    const bosses=getBosses();
+    const state={time:0,options:{mapId:'fixture'},nextEntity:1,nextEvent:1,enemies:[],events:[]} as unknown as GameState;
+    const config={enemies:bosses,maps:[{id:'fixture',lanes:[[{x:0,y:0},{x:1200,y:0}]]}]} as unknown as GameConfig;
+    for(const def of bosses){
+      const e=spawnEnemy(state,config,def.id,0,100,.85*1.75,1.35);
+      const other=spawnEnemy(state,config,def.id,0,100,.85,1);
+      expect(e.maxHp).toBeCloseTo(def.hp*.85*1.75);
+      expect(e.maxShield).toBeCloseTo(def.shield*.85*1.75);
+      expect(e.pos).toEqual({x:100,y:0});
+      e.paidLayers.push(0);
+      e.memory['combat:phase:0']=1;
+      expect(other.paidLayers).toEqual([]);
+      expect(other.memory['combat:phase:0']).toBeUndefined();
+      expect(other.memory.speedMul).toBe(1);
+    }
+    expect(state.events.filter(e=>e.kind==='spawn')).toHaveLength(12);
   });
 });
