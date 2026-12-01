@@ -42,7 +42,7 @@ describe('windmill-fields map',()=>{
   expect(check.minimumSceneryClearance).toBeGreaterThan(0);
   expect(check.pathLength).toBeGreaterThan(4000);
   expect(check.pathLength).toBeLessThan(8000);
-  expect(check.validLandSites).toHaveLength(8);
+  expect(check.validLandSites).toHaveLength(9);
   expect(check.validWaterSites).toHaveLength(2);
   expect(check.responseSecondsAt150).toBeGreaterThan(0);
   expect(check.responseSecondsAt150).toBeLessThan(3);
@@ -60,7 +60,7 @@ describe('windmill-fields map',()=>{
   expect(last.x).toBeLessThan(WORLD.width*.75);
  });
 
- it('has eight distinct valid dry placements with at least three tactical zones',()=>{
+ it('has nine distinct valid dry placements with at least three tactical zones',()=>{
   const map=getMap(),sites=Object.entries(LAND_SITES);
   for(const [name,site] of sites){
    expect(canPlaceLand(site,30,map),name).toBe(true);
@@ -79,11 +79,15 @@ describe('windmill-fields map',()=>{
  it('provides two usable water pools without taking away land placements',()=>{
   const map=getMap();
   for(const [name,p] of Object.entries(WATER_SITES)){
-   expect(canPlaceWater(p,18,map),name).toBe(true);
-   expect(canPlaceLand(p,18,map),name).toBe(false);
+   expect(canPlaceWater(p,26,map),name).toBe(true);
+   expect(canPlaceLand(p,26,map),name).toBe(false);
   }
   expect(map.water.every(poly=>polygonArea(poly)>2000)).toBe(true);
-  expect(canPlaceWater(LAND_SITES.C1,18,map)).toBe(false);
+  expect(canPlaceWater(LAND_SITES.C1,26,map)).toBe(false);
+  expect(canPlaceWater(WATER_SITES.A,31,map)).toBe(false);
+  expect(canPlaceWater(WATER_SITES.B,30,map)).toBe(false);
+  expect(canPlaceLand({x:NaN,y:444},26,map)).toBe(false);
+  expect(canPlaceWater(WATER_SITES.A,NaN,map)).toBe(false);
  });
 
  it('ships actual separate vector assets and a self-contained path preview',()=>{
@@ -110,5 +114,14 @@ describe('windmill-fields map',()=>{
   expect(baseCostEasy('needle')).toBe(213);
   expect(guaranteedRoundIncome(10,false)).toBe(1125);
   expect(guaranteedRoundIncome(10,true)).toBe(562);
+ });
+
+ it('rejects a late detection upgrade and an illegal sixth tier',()=>{
+  const late=structuredClone(REPLAYS);
+  late.scenarios[0].actions=late.scenarios[0].actions.filter(a=>!(a.type==='upgrade'&&a.slot==='centerBeacon'&&a.path===1));
+  expect(validateStaticReplay(late).some(e=>e.includes('before wave 13'))).toBe(true);
+  const illegal=structuredClone(REPLAYS);
+  illegal.scenarios[0].actions.push(...Array.from({length:6},()=>({beforeWave:40,tick:0,type:'upgrade' as const,slot:'centerCannon',path:0 as const})));
+  expect(validateStaticReplay(illegal).some(e=>e.includes('illegal upgrade'))).toBe(true);
  });
 });

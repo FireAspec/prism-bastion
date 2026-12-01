@@ -5,7 +5,7 @@ import {getMap} from '../../../src/content/maps/windmill-fields';
 
 export const LAND_SITES = {
  N1:{x:345,y:163},N2:{x:700,y:163},N3:{x:925,y:164},
- W1:{x:165,y:411},C1:{x:452,y:444},C2:{x:572,y:444},
+ W1:{x:165,y:411},C1:{x:452,y:444},C2:{x:572,y:444},C3:{x:512,y:444},
  S1:{x:420,y:604},S2:{x:710,y:604},
 } as const satisfies Record<string,Vec>;
 export const WATER_SITES = {
@@ -45,13 +45,17 @@ export function pathClearance(p:Vec,map:MapDef):number {
   .map((end,i)=>distanceToSegment(p,lane[i],end))))-map.pathWidth/2;
 }
 export function canPlaceLand(p:Vec,radius:number,map:MapDef):boolean {
- if(p.x-radius<0||p.x+radius>WORLD.width||p.y-radius<0||p.y+radius>WORLD.height)
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(radius)||radius<=0||
+  p.x-radius<0||p.x+radius>WORLD.width||p.y-radius<0||p.y+radius>WORLD.height)
   return false;
  if(pathClearance(p,map)<radius)return false;
  return ![...map.blocked,...map.water].some(poly=>pointInPolygon(p,poly)||nearPolygonEdge(p,poly)<radius);
 }
 export function canPlaceWater(p:Vec,radius:number,map:MapDef):boolean {
- if(pathClearance(p,map)<radius)return false;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(radius)||radius<=0||
+  p.x-radius<0||p.x+radius>WORLD.width||p.y-radius<0||p.y+radius>WORLD.height||
+  pathClearance(p,map)<radius)return false;
+ if(map.blocked.some(poly=>pointInPolygon(p,poly)||nearPolygonEdge(p,poly)<radius))return false;
  return map.water.some(poly=>pointInPolygon(p,poly)&&nearPolygonEdge(p,poly)>=radius);
 }
 export function rangeCoverage(lane:Vec[],site:Vec,range:number,step=8):number {
@@ -118,7 +122,7 @@ export function inspectGeometry(map=getMap()):GeometryReport {
   if(rangeCoverage(map.lanes[0],p,150)<80)errors.push(`Site ${name} cannot cover useful road`);
  }
  for(const [name,p] of Object.entries(WATER_SITES)){
-  if(!canPlaceWater(p,18,map))errors.push(`Water site ${name} cannot fit an 18px footprint`);
+  if(!canPlaceWater(p,26,map))errors.push(`Water site ${name} cannot fit a 26px footprint`);
  }
  const length=map.lanes.reduce((sum,lane)=>sum+laneLength(lane),0);
  let responseDistance=length;
@@ -130,7 +134,7 @@ export function inspectGeometry(map=getMap()):GeometryReport {
  }
  if(responseDistance>350)errors.push('First 150px range engagement starts too late');
  const validLandSites=Object.entries(LAND_SITES).filter(([,p])=>canPlaceLand(p,30,map)).map(([n])=>n);
- const validWaterSites=Object.entries(WATER_SITES).filter(([,p])=>canPlaceWater(p,18,map)).map(([n])=>n);
+ const validWaterSites=Object.entries(WATER_SITES).filter(([,p])=>canPlaceWater(p,26,map)).map(([n])=>n);
  return {
   map:map.id,world:{width:WORLD.width,height:WORLD.height},pathLength:+length.toFixed(1),
   segments:segmentPairs.length,shortestSegment:+shortestSegment.toFixed(1),
