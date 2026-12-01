@@ -79,6 +79,7 @@ describe('100 campaign rounds', () => {
     getWaveSet('easy')[0].groups[0].at = 1000;
     expect(getWaves()[0]).toEqual(waves[0]);
     expect(() => getWaveSet('invalid' as Difficulty)).toThrow(RangeError);
+    expect(() => getWaveSet('constructor' as Difficulty)).toThrow(RangeError);
   });
   it('has no busy-spawn spikes in the opening tutorial', () => {
     const openings = waves.slice(0, 10);
@@ -125,6 +126,12 @@ describe('deterministic endless', () => {
     expect(getEndlessWave(300, 42, catalogue).groups[0].hpMul)
       .toBeGreaterThan(getEndlessWave(101, 42, catalogue).groups[0].hpMul!);
   });
+  it('mixes high seed bits and rejects ambiguous duplicate IDs', () => {
+    const low = Array.from({length: 12}, (_, i) => getEndlessWave(101 + i, 7, catalogue));
+    const high = Array.from({length: 12}, (_, i) => getEndlessWave(101 + i, 7 + 2 ** 32, catalogue));
+    expect(low).not.toEqual(high);
+    expect(() => getEndlessWave(101, 7, [...catalogue, catalogue[0]])).toThrow(RangeError);
+  });
   it('rejects invalid indices, seeds, or no eligible units', () => {
     for (const value of [0, 100, -1, 1.5, NaN, Infinity]) {
       expect(() => getEndlessWave(value, 2, catalogue)).toThrow(RangeError);
@@ -147,13 +154,24 @@ describe('potential layer budget, including descendants and phase spawns', () =>
     expect(getWaveLayerBudget({...wave, groups: [wave.groups[1]]}, definitions)).toBe(45);
     expect(getWaveLayerBudget(wave, [...definitions].reverse())).toBe(65);
   });
-  it('fails explicitly for cycles, missing IDs and wrong layer-control totals', () => {
+  it('fails explicitly for missing IDs and wrong layer-control totals', () => {
     expect(() => getWaveLayerBudget(wave, definitions.slice(1))).toThrow('Missing enemy');
     expect(() => getWaveLayerBudget(wave, [...definitions, definitions[0]])).toThrow('Duplicate');
     expect(() => getWaveLayerBudget(wave, definitions.map(x => x.id === 'split' ?
-      {...x, children: [{id: 'split', count: 1}]} : x))).toThrow('Cyclic');
-    expect(() => getWaveLayerBudget(wave, definitions.map(x => x.id === 'split' ?
       {...x, bounty: 999} : x))).toThrow('mismatch');
+  });
+});
+
+describe('generation limit', () => {
+  it('includes generations 0 through 3, but never pays generation 4', () => {
+    const chain = [enemy('a', 1, [{id: 'b', count: 2}]), enemy('b', 3, [{id: 'c', count: 2}]),
+      enemy('c', 5, [{id: 'd', count: 2}]), enemy('d', 7, [{id: 'a', count: 2}]),
+      enemy('boss', 11, [], [phase('a', 1)])];
+    const root: WaveDef = {number: 1, reward: 84, preview: 'fixture',
+      groups: [{enemy: 'a', count: 1, at: 1, every: 1, lane: 0}]};
+    expect(getWaveLayerBudget(root, chain)).toBe(83);
+    expect(getWaveLayerBudget({...root, groups: [{...root.groups[0], enemy: 'boss'}]}, chain)).toBe(38);
+    expect(getWaveLayerBudget({...root, groups: [...root.groups, {...root.groups[0], enemy: 'boss'}]}, chain)).toBe(121);
   });
 });
 
@@ -189,18 +207,22 @@ describe('per-wave theoretical purchasing budget', () => {
     const check = [];
     for (const wave of getWaveSet(def.id)) {
       const before = cents;
-      const stack: string[] = [];
-      for (const group of wave.groups) for (let n = 0; n < group.count; n++) stack.push(group.enemy);
+      const stack: {id: string; generation: number}[] = [];
+      for (const group of wave.groups) for (let n = 0; n < group.count; n++) stack.push({id: group.enemy, generation: 0});
       let payout = 0;
       while (stack.length) {
-        const current = map.get(stack.pop()!)!;
+        const {id, generation} = stack.pop()!;
+        const current = map.get(id)!;
         for (const layer of current.layers) {
           cents += Math.round(layer.cash * factor * def.popCashMul * 100);
           payout += layer.cash;
         }
-        for (const child of current.children) for (let n = 0; n < child.count; n++) stack.push(child.id);
-        for (const p of current.boss?.phases ?? []) {
-          if (p.spawn) for (let n = 0; n < p.count; n++) stack.push(p.spawn);
+        if (generation < 3) {
+          for (const child of current.children) for (let n = 0; n < child.count; n++)
+            stack.push({id: child.id, generation: generation + 1});
+          for (const p of current.boss?.phases ?? []) {
+            if (p.spawn) for (let n = 0; n < p.count; n++) stack.push({id: p.spawn, generation: generation + 1});
+          }
         }
       }
       cents += Math.round((def.roundRewardBase + def.roundRewardStep * wave.number) * factor * 100);
@@ -248,8 +270,18 @@ describe('per-wave theoretical purchasing budget', () => {
     expect(half[0].afterCredits * 100 + half[0].afterSubunits).toBe(halfOracle[0].after);
   });
 
+  it('applies map overrides without changing the rule-owned round payout', () => {
+    const base = getWaves()[0];
+    const overrides = {1: {number: 999, reward: 99999, groups: [{...base.groups[0], count: 2}]}};
+    const rows = getWaveBudgetLedger(presets[0], catalogue, true, overrides);
+    expect(rows[0]).toMatchObject({wave: 1, layerCash: 6, paidLayerSubunits: 300,
+      roundReward: 52.5, afterCredits: 555, afterSubunits: 50});
+    expect(rows[1]).toMatchObject({beforeCredits: 555, beforeSubunits: 50});
+    expect(getWaves()[0]).toEqual(base);
+  });
   it('rejects malformed economy rules and non-matching round prefixes', () => {
     expect(() => getWaveBudgetLedger({...presets[0], rounds: 60}, catalogue)).toThrow(RangeError);
+    expect(() => getWaveBudgetLedger({...presets[0], id: 'constructor' as Difficulty}, catalogue)).toThrow(RangeError);
     expect(() => getWaveBudgetLedger({...presets[0], popCashMul: NaN}, catalogue)).toThrow(RangeError);
     expect(() => getWaveBudgetLedger(presets[0], catalogue.slice(1))).toThrow('Missing enemy');
     expect(() => getWaveLayerBudget(getWaves()[0],
