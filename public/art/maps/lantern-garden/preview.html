@@ -56,18 +56,18 @@
      <g class="site is-damage" transform="translate(398 296)"><circle r="23"/><text y="1">A</text></g>
      <g class="site is-control" transform="translate(939 306)"><circle r="23"/><text y="1">B</text></g>
      <g class="site is-damage" transform="translate(420 515)"><circle r="23"/><text y="1">C</text></g>
-     <g class="site is-support" transform="translate(805 514)"><circle r="23"/><text y="1">D</text></g>
+     <g class="site is-support" transform="translate(885 348)"><circle r="23"/><text y="1">D</text></g>
      <g class="site is-damage" transform="translate(84 269)"><circle r="18"/><text y="1">E</text></g>
      <g class="site is-damage" transform="translate(1162 332)"><circle r="18"/><text y="1">F</text></g>
      <g class="site is-control" transform="translate(100 540)"><circle r="18"/><text y="1">G</text></g>
      <g class="site is-support" transform="translate(1135 678)"><circle r="18"/><text y="1">H</text></g>
      <g class="site is-damage" transform="translate(845 292)"><circle r="18"/><text y="1">I</text></g>
      <g class="site is-damage" transform="translate(550 516)"><circle r="18"/><text y="1">J</text></g>
-     <g class="site-water" transform="translate(635 296)"><circle r="12"/></g>
+     <g class="site-water" transform="translate(635 295)"><circle r="12"/></g>
     </g>
    </svg>
   </div>
-  <div class="legend"><p><span class="swatch"></span> A–J — сухие позиции; пруд — водная башня при повторном заходе.</p><p class="note" id="legend-plan">Композиция А: игломёты на A/C, пушка на B, мороз на D, маяк у A.</p></div>
+  <div class="legend"><p><span class="swatch"></span> A–J — рекомендуемые, не фиксированные площадки; вода — для будущих водных башен.</p><p class="note" id="legend-plan">Композиция А: игломёты I/B, фонарь D (Дозор B1), пушка C, мороз A.</p></div>
  </main>
  <script>
   for(const [button,layer] of [['route','route-layer'],['sites','sites-layer'],['zones','zones-layer']]){
@@ -80,9 +80,9 @@
    const b=document.getElementById('build'),alternative=b.getAttribute('aria-pressed')!=='true';
    b.setAttribute('aria-pressed',String(alternative));
    document.getElementById('legend-plan').textContent=alternative
-    ?'Композиция Б: ранний контроль B/I, две пушки C/J, игломёт E, маяк D. Восстановить пост после волны 40.'
-    :'Композиция А: игломёты на A/C, пушка на B, мороз на D, маяк у A.';
-   document.querySelectorAll('.site').forEach(g=>g.style.opacity=alternative&&['A','F','G','H'].includes(g.querySelector('text')?.textContent)?'.34':'1');
+    ?'Композиция Б: пушка B, игломёты I/J, фонарь D (Дозор B1), пушка C, мороз A.'
+    :'Композиция А: игломёты I/B, фонарь D (Дозор B1), пушка C, мороз A.';
+   document.querySelectorAll('.site').forEach(g=>g.style.opacity=(alternative?['A','B','C','D','I','J']:['A','B','C','D','I']).includes(g.querySelector('text')?.textContent??'')?'1':'.34');
   });
  </script>
 </body>

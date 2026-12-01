@@ -47,7 +47,7 @@ const waveOverrides:MapDef['waveOverrides'] = {
  },
  // Explicitly introduce camouflage while the starting Beacon can detect it.
  12:{
-  preview:'Теневые осколки. Поставьте маяк обнаружения у внутреннего изгиба.',
+  preview:'Теневые осколки. Улучшите сигнальный фонарь по ветке «Дозор» (B1) рядом с боевыми башнями.',
   groups:[
    {enemy:'amber',count:10,at:0,every:0.9,lane:0},
    {enemy:'cloak',count:7,at:7,every:1.8,lane:0},
@@ -72,7 +72,7 @@ const waveOverrides:MapDef['waveOverrides'] = {
 };
 
 export function getMap():MapDef {
- return {
+ return structuredClone({
   id:'lantern-garden',
   name:'Сад фонарей',
   description:'Верните свет сторожевому посту. Враги проходят через два открытых поворота старого сада; берег пруда пригодится для будущих водных башен. Награда за первую победу: Веерный страж и Жаровая печь.',
@@ -86,5 +86,5 @@ export function getMap():MapDef {
   water:[pond],
   theme:'garden',
   background:'/art/maps/lantern-garden/background.svg',
- };
+ });
 }

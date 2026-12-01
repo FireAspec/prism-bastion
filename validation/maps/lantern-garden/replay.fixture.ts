@@ -1,5 +1,6 @@
-import type {Difficulty,GameEngine,GameAction,GameState,PathIndex,Targeting,Vec} from '../../../src/contracts';
+import type {Difficulty,GameEngine,GameAction,GameState,PathIndex,Targeting,Vec,Tiers} from '../../../src/contracts';
 import {LAND_SITES} from './geometry';
+import {canUpgrade} from '../../../src/contracts/rules';
 
 /**
  * Executable candidates, NOT proof of victory. The real engine must supply
@@ -29,67 +30,42 @@ const P=(wave:number,key:string,tower:string,site:string,tick=0):Placement=>({ki
 const U=(wave:number,key:string,path:PathIndex,tick=0):Upgrade=>({kind:'upgrade',wave,tick,key,path});
 const T=(wave:number,key:string,targeting:Targeting,tick=0):Target=>({kind:'target',wave,tick,key,targeting});
 
+const common={difficulty:'easy',seed:REPLAY_SEED,status:REPLAY_STATUS,allowedTowers:FIRST_VISIT_TOWERS,knowledge:[],expectedWaves:40} as const;
 export const replayCandidates:readonly ReplayCandidate[] = [
  {
-  id:'standard-crossfire',modeId:'standard',description:'Двойной перекрёстный огонь двух внутренних площадок; ледяной контроль защищает восточный разворот.',
-  countermeasures:[
-   '1–9: центральная позиция A дважды встречает длинную верхнюю и среднюю прямые; вторую линию держит B.',
-   '10: броню Панцирника встречает пушка на B, сильная цель выбирается вручную; игломёты добавляют постоянный урон.',
-   '11–12: маяк у D обнаруживает cloak при условии радиуса каталога; frost у I замедляет быстрые цели.',
-   '20–21: пушки на B/C снимают рой и разделившихся детей; игломёты не оставляют чистую splash-монокультуру.',
-   '31–40: разнотипные kinetic/frost, обнаружение и две зоны контроля — ответ на тени, щиты и фазы Регента.',
-  ],
-  difficulty:'easy',seed:REPLAY_SEED,status:REPLAY_STATUS,allowedTowers:FIRST_VISIT_TOWERS,knowledge:[],expectedWaves:40,expectedMaxLives:200,
+  ...common,id:'standard-crossfire',modeId:'standard',expectedMaxLives:200,
+  description:'Два скорострельных игломёта на восточном развороте, обнаружение и поздняя западная поддержка.',
+  countermeasures:['1–9: игломёт I с двумя ветками для скоростных целей и пробития.','10: I/B на strong против Панцирника.','12: фонарь D с Дозором B1 даёт обнаружение I/B.','20–21: пушка C и игломёты с пробитием для дочерних волн.','31–40: усиление I/B, мороз A, фокус босса.'],
   actions:[
-   P(1,'nA','needle','A'),U(2,'nA',0),P(3,'cB','cannon','B'),
-   U(5,'cB',0),P(7,'fI','frost','I'),U(8,'nA',0),U(9,'cB',0),T(10,'cB','strong',1),
-   P(11,'bD','beacon','D'),U(12,'bD',0),P(14,'nE','needle','E'),U(15,'fI',1),
-   P(17,'cC','cannon','C'),U(18,'cC',1),U(19,'cB',0),U(20,'cC',1),
-   P(22,'nJ','needle','J'),U(23,'nJ',0),U(25,'fI',1),U(27,'cB',0),
-   P(29,'nH','needle','H'),U(30,'nA',0),U(32,'bD',0),U(34,'cC',1),
-   U(36,'nJ',0),U(38,'nA',0),T(40,'cB','strong',1),
+   P(1,'nI','needle','I'),U(1,'nI',0),U(1,'nI',0),U(1,'nI',1),U(1,'nI',1),U(5,'nI',0),
+   P(7,'nB','needle','B'),T(10,'nI','strong',1),T(10,'nB','strong',1),
+   T(11,'nI','first'),T(11,'nB','first'),P(11,'bD','beacon','D'),U(12,'bD',1),
+   U(13,'nB',0),U(14,'nB',0),U(17,'nB',1),U(17,'nB',1),P(19,'cC','cannon','C'),
+   U(20,'cC',2),T(20,'nI','strong',1),T(20,'nB','strong',1),T(21,'nI','first'),T(21,'nB','first'),
+   U(22,'cC',2),U(26,'nB',0),U(30,'nI',0),U(35,'nB',0),P(36,'fA','frost','A'),U(38,'fA',2),U(39,'fA',2),T(40,'nI','strong',1),T(40,'nB','strong',1),
   ],
  },
  {
-  id:'half-cash-corridor',modeId:'half-cash',description:'Одна ранняя универсальная точка C, экономные улучшения и поздний переход в контроль / пушечный коридор.',
-  countermeasures:[
-   '1–7: стартовый игломёт на C обеспечивает две атаки по средней и нижней дорожкам; новую покупку делать после начислений.',
-   '10: вместо дорогой ранней поддержки усиливается пушка на B против брони босса.',
-   '12: доступность обнаружения проверяет beacon у D; если дальность не закрывает cloak, replay должен провалиться и потребовать переработки.',
-   '20–21: splash в зоне J останавливает детей и массовый спавн, I подбирает выживших.',
-   '40: сводить фокус cB и cJ на босса; без заработанных бонти не допускается ни одна досрочная покупка.',
-  ],
-  difficulty:'easy',seed:REPLAY_SEED,status:REPLAY_STATUS,allowedTowers:FIRST_VISIT_TOWERS,knowledge:[],expectedWaves:40,expectedMaxLives:200,
+  ...common,id:'half-cash-corridor',modeId:'half-cash',expectedMaxLives:200,
+  description:'Одна ранняя башня B; экономия на размещениях, обнаружение D, постепенное усиление.',
+  countermeasures:['1–9: дешёвое ядро B с пробитием.','10: приоритет strong.','12: Дозор B1 даёт B обнаружение; требуются честно заработанные кредиты.','20: усиленный игломёт, пробитие против скоплений.','31–40: I и пушка J, фокус двух игломётов на боссе.'],
   actions:[
-   P(1,'nC','needle','C'),U(4,'nC',0),P(7,'cB','cannon','B'),
-   U(9,'cB',0),T(10,'cB','strong',1),P(11,'bD','beacon','D'),U(12,'bD',0),
-   P(15,'fA','frost','A'),U(16,'nC',0),P(19,'cJ','cannon','J'),
-   U(20,'cJ',1),U(21,'cB',0),P(23,'nI','needle','I'),U(25,'cJ',1),
-   U(27,'fA',1),U(29,'nI',0),U(32,'cB',0),U(34,'nC',0),
-   P(36,'nH','needle','H'),U(38,'cB',0),T(40,'cB','strong',1),
+   P(1,'nB','needle','B'),U(1,'nB',0),U(1,'nB',1),U(4,'nB',0),
+   T(10,'nB','strong',1),T(11,'nB','first'),P(11,'bD','beacon','D'),U(12,'bD',1),
+   U(15,'nB',1),T(20,'nB','strong',1),T(21,'nB','first'),U(23,'nB',0),P(26,'nI','needle','I'),U(26,'nI',0),
+   U(28,'nI',0),U(30,'nI',1),U(30,'nI',1),U(34,'nI',0),P(38,'cJ','cannon','J'),U(39,'cJ',2),T(40,'nB','strong',1),T(40,'nI','strong',1),
   ],
  },
  {
-  id:'iron-oath-bastions',modeId:'iron-oath',description:'Без продажи, фермы и знаний: пушки на B/J/C, отдельный ледяной коридор и резерв у выхода.',
-  countermeasures:[
-   '1–10: прочное раннее ядро cB, постепенное усиление и ручная наводка на босса; 1 утечка означает поражение.',
-   '11–12: обнаружение bD вводится до волны с маскировкой, frost на I снижает риск скоростного прорыва.',
-   '20–21: пушки B/J плюс needle E собирают и разбивают дочерние волны.',
-   '31: разные источники урона и возможность обнаруживать скрытых; невозможность возврата денег учтена порядком покупок.',
-   '40: резервная cC и needle H перехватывают последний участок, босса фокусируют сильной целью.',
-  ],
-  difficulty:'easy',seed:REPLAY_SEED,status:REPLAY_STATUS,allowedTowers:FIRST_VISIT_TOWERS,knowledge:[],expectedWaves:40,expectedMaxLives:1,
+  ...common,id:'iron-oath-bastions',modeId:'iron-oath',expectedMaxLives:1,
+  description:'Пушка B и игломёт I с первой волны; без продаж, фермы и знаний.',
+  countermeasures:['1–9: две башни, улучшение игломёта на пробитие.','10: B/I на strong, требуется реальный доход со слоёв.','12: фонарь D с Дозором B1, покрытие I/B.','20–21: пушка C, пробитие и контроль.','31–40: мороз A, игломёт J, фокус B/I; ни одной утечки.'],
   actions:[
-   P(1,'cB','cannon','B'),U(3,'cB',0),P(5,'nI','needle','I'),U(6,'nI',0),
-   P(8,'fA','frost','A'),U(9,'cB',0),T(10,'cB','strong',1),
-   P(11,'bD','beacon','D'),U(12,'bD',0),P(15,'cJ','cannon','J'),
-   U(17,'cJ',1),P(19,'nE','needle','E'),U(20,'cJ',1),U(22,'nE',0),
-   P(24,'cC','cannon','C'),U(26,'cC',0),U(28,'fA',1),
-   P(30,'nH','needle','H'),U(32,'cB',0),U(34,'cJ',1),
-   U(36,'nI',0),U(38,'cC',0),T(40,'cB','strong',1),
+   P(1,'cB','cannon','B'),U(1,'cB',2),P(1,'nI','needle','I'),U(2,'nI',0),U(4,'nI',0),U(5,'nI',1),U(6,'nI',1),U(9,'cB',0),U(10,'nI',0),
+   T(10,'cB','strong',1),T(10,'nI','strong',1),T(11,'cB','first'),T(11,'nI','first'),P(11,'bD','beacon','D'),U(12,'bD',1),U(15,'cB',0),U(17,'cB',2),P(20,'cC','cannon','C'),T(20,'cB','strong',1),T(20,'nI','strong',1),T(21,'cB','first'),T(21,'nI','first'),U(21,'cC',2),U(23,'cC',2),U(26,'cB',0),U(29,'nI',0),P(32,'fA','frost','A'),U(34,'fA',2),U(35,'fA',2),P(38,'nJ','needle','J'),U(39,'nJ',0),U(40,'nJ',0),T(40,'cB','strong',1),T(40,'nI','strong',1),
   ],
  },
-] as const;
+];
 
 /** Wave-completion awards only: excludes all kill/layer bounties and passive income. */
 export function guaranteedCreditsBeforeWave(wave:number,modeId:ReplayCandidate['modeId']):number {
@@ -99,25 +75,57 @@ export function guaranteedCreditsBeforeWave(wave:number,modeId:ReplayCandidate['
  return modeId==='half-cash'?500+Math.floor(normalAward/2):1000+normalAward;
 }
 
+export interface BudgetTower {id:string;cost:number;paths:readonly {upgrades:readonly {cost:number}[]}[];}
+/** Award-only baseline; extra income is a requirement, not money granted to the engine. */
+export function auditCandidateBudget(candidate:ReplayCandidate,catalog:readonly BudgetTower[],priceMul=0.85){
+ if(!Number.isFinite(priceMul)||priceMul<=0)throw new Error('Invalid price multiplier');
+ const placed=new Map<string,{def:BudgetTower;tiers:Tiers}>(),sites=new Set<string>();
+ let spent=0,requiredLayerCredits=0,lastWave=0,lastTick=0;
+ const purchases:{wave:number;tick:number;key:string;price:number;spent:number;extraRequired:number}[]=[];
+ for(const move of candidate.actions){
+  if(!Number.isInteger(move.wave)||move.wave<1||move.wave>candidate.expectedWaves||!Number.isInteger(move.tick)||move.tick<0||move.wave<lastWave||(move.wave===lastWave&&move.tick<lastTick))throw new Error('Invalid action order');
+  lastWave=move.wave;lastTick=move.tick;
+  let base:number;
+  if(move.kind==='place'){
+   const def=catalog.find(t=>t.id===move.tower);
+   if(!def||!candidate.allowedTowers.includes(move.tower)||placed.has(move.key)||sites.has(move.site)||!LAND_SITES.some(s=>s.id===move.site))throw new Error(`Invalid placement ${move.key}`);
+   placed.set(move.key,{def,tiers:[0,0,0]});sites.add(move.site);base=def.cost;
+  }else{
+   const tower=placed.get(move.key);if(!tower)throw new Error(`Unknown tower ${move.key}`);
+   if(move.kind==='target')continue;
+   if(!canUpgrade(tower.tiers,move.path))throw new Error(`Illegal upgrade ${move.key}`);
+   base=tower.def.paths[move.path]?.upgrades[tower.tiers[move.path]]?.cost;
+   tower.tiers[move.path]++;
+  }
+  if(!Number.isFinite(base)||base<0)throw new Error(`Invalid price ${move.key}`);
+  const price=Math.max(1,Math.ceil(base*priceMul));spent+=price;
+  const extraRequired=Math.max(0,spent-guaranteedCreditsBeforeWave(move.wave,candidate.modeId));
+  requiredLayerCredits=Math.max(requiredLayerCredits,extraRequired);
+  purchases.push({wave:move.wave,tick:move.tick,key:move.key,price,spent,extraRequired});
+ }
+ return {spent,requiredLayerCredits,purchases};
+}
+
 export interface ReplayAudit {
  candidate:string;status:'won'|'lost'|'rejected';completedWaves:number;
  credits:number;lives:number;spent:number;earned:number;
  placements:{key:string;entity:string;site:string;creditsBefore:number;creditsAfter:number}[];
- failures:string[];
+ failures:string[];bossesKilled:string[];bossesLeaked:string[];
 }
 
 /**
  * Requires an actual, already-created GameEngine. Does not construct a mock
  * engine, amend credits, force enemy deaths, or imply a completed run.
  */
-export function executeCandidate(engine:GameEngine,candidate:ReplayCandidate,maxTicksPerWave=18000):ReplayAudit {
+export function executeCandidate(engine:GameEngine,candidate:ReplayCandidate,maxTicksPerWave=36000):ReplayAudit {
  const start=engine.getSnapshot();
  const expected=[...candidate.allowedTowers].sort().join(',');
  if(start.options.mapId!=='lantern-garden'||start.options.difficulty!==candidate.difficulty||
     start.options.modeId!==candidate.modeId||start.options.seed!==candidate.seed||
     [...start.options.unlockedTowers].sort().join(',')!==expected||
     start.options.knowledge.length!==0||start.options.endless||start.options.players.length!==1||
-    start.towers.length!==0||start.phase!=='build'||
+    start.towers.length!==0||start.phase!=='build'||start.wave!==0||start.tick!==0||
+    start.paused||start.autoStart||start.speed!==1||start.rules.rounds!==40||
     start.lives!==candidate.expectedMaxLives||start.rules.maxLives!==candidate.expectedMaxLives||
     start.credits!==guaranteedCreditsBeforeWave(1,candidate.modeId)||
     (candidate.modeId==='half-cash'&&
@@ -126,11 +134,20 @@ export function executeCandidate(engine:GameEngine,candidate:ReplayCandidate,max
      (start.rules.sellAllowed||start.rules.allowPassiveIncome||start.rules.allowKnowledge))){
   throw new Error('Engine/options do not match this unmodified first-visit solo replay');
  }
- if(candidate.actions.some(a=>a.wave<1||a.wave>40||a.tick<0||!Number.isInteger(a.tick))){
+ if(candidate.actions.some(a=>!Number.isInteger(a.wave)||a.wave<1||a.wave>40||a.tick<0||!Number.isInteger(a.tick))){
   throw new Error('Malformed action wave/tick');
  }
  if(!Number.isInteger(maxTicksPerWave)||maxTicksPerWave<1)throw new RangeError('Invalid tick cap');
  const placements:ReplayAudit['placements']=[],failures:string[]=[],ids=new Map<string,string>();
+ const bossIds=new Map<string,string>(),killed=new Set<string>(),leaked=new Set<string>();
+ const capture=():GameState=>{
+  const events=engine.drainEvents(),snapshot=engine.getSnapshot();
+  for(const enemy of snapshot.enemies)if(enemy.defId.startsWith('boss-'))bossIds.set(enemy.id,enemy.defId);
+  for(const event of events){const boss=event.target&&bossIds.get(event.target);if(!boss)continue;
+   if(event.kind==='kill')killed.add(boss);if(event.kind==='leak')leaked.add(boss);
+  }
+  return snapshot;
+ };
  const lookup:Map<string,Vec>=new Map(LAND_SITES.map(site=>[site.id,site.pos] as const));
  const handle=(move:ReplayMove):void=>{
   const before=engine.getSnapshot().credits;
@@ -159,23 +176,23 @@ export function executeCandidate(engine:GameEngine,candidate:ReplayCandidate,max
  const makeAudit=(status:ReplayAudit['status'],completedWaves:number):ReplayAudit=>{
   const state=engine.getSnapshot();
   return {candidate:candidate.id,status,completedWaves,credits:state.credits,lives:state.lives,
-   spent:state.stats.spent,earned:state.stats.earned,placements,failures};
+   spent:state.stats.spent,earned:state.stats.earned,placements,failures,bossesKilled:[...killed],bossesLeaked:[...leaked]};
  };
  for(let wave=1;wave<=candidate.expectedWaves;wave++){
   const planned=candidate.actions.filter(a=>a.wave===wave).sort((a,b)=>a.tick-b.tick);
-  for(const move of planned.filter(a=>a.tick===0))handle(move);
-  if(failures.length>0)return makeAudit('rejected',wave-1);
+  for(const move of planned.filter(a=>a.tick===0)){handle(move);if(failures.length)return makeAudit('rejected',wave-1);}
   const startResult=engine.dispatch({type:'startWave'});
   if(!startResult.ok||startResult.pending){failures.push(`wave ${wave}: startWave rejected ${startResult.reason??''}`);return makeAudit('rejected',wave-1);}
   let ticks=0,next=0;
   const during=planned.filter(a=>a.tick>0);
-  while(engine.getSnapshot().phase==='wave'&&ticks<maxTicksPerWave){
+  let state=capture();
+  if(state.phase!=='wave'||state.wave!==wave){failures.push(`wave ${wave}: startWave did not start expected wave`);return makeAudit('rejected',wave-1);}
+  while(state.phase==='wave'&&ticks<maxTicksPerWave){
    ticks++;
    while(next<during.length&&during[next].tick===ticks)handle(during[next++]);
    if(failures.length>0)return makeAudit('rejected',wave-1);
-   engine.step(1/60);
+   engine.step(1/60);state=capture();
   }
-  const state:GameState=engine.getSnapshot();
   if(ticks===maxTicksPerWave&&state.phase==='wave'){
    failures.push(`wave ${wave}: exceeded ${maxTicksPerWave} simulation ticks`);return makeAudit('rejected',wave-1);
   }
@@ -184,7 +201,13 @@ export function executeCandidate(engine:GameEngine,candidate:ReplayCandidate,max
   if(wave<40&&state.phase!=='build'){
    failures.push(`wave ${wave}: expected build phase after wave, found ${state.phase}`);return makeAudit('rejected',wave);
   }
-  if(wave===40)return makeAudit(state.phase==='victory'?'won':'rejected',40);
+  if(wave===40){
+   const expectedBosses=['boss-carapace','boss-brood','boss-mirror'];
+   if(state.phase!=='victory'||state.wave!==40)failures.push('Final wave did not end in victory');
+   if(leaked.size||expectedBosses.some(id=>!killed.has(id)))failures.push('All three bosses must be killed, not leaked');
+   if(candidate.modeId==='iron-oath'&&(state.stats.leaks!==0||state.lives!==1))failures.push('Iron oath requires zero leaks');
+   return makeAudit(failures.length?'rejected':'won',40);
+  }
  }
  return makeAudit('rejected',40);
 }

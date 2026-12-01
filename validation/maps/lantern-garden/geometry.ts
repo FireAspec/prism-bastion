@@ -7,7 +7,7 @@ export const LAND_SITES = [
  {id:'A',pos:{x:398,y:296},radius:35,role:'central damage'},
  {id:'B',pos:{x:939,y:306},radius:35,role:'eastern bend, control'},
  {id:'C',pos:{x:420,y:515},radius:35,role:'western bend, splash'},
- {id:'D',pos:{x:805,y:514},radius:35,role:'lower crossfire, support'},
+ {id:'D',pos:{x:885,y:348},radius:26,role:'watch beacon for B and I'},
  {id:'E',pos:{x:84,y:269},radius:32,role:'early interception'},
  {id:'F',pos:{x:1162,y:332},radius:34,role:'eastern hairpin flank'},
  {id:'G',pos:{x:100,y:540},radius:35,role:'western hairpin flank'},
@@ -18,9 +18,9 @@ export const LAND_SITES = [
 
 /** Alternative water pads; they are not claimed as simultaneous placements. */
 export const WATER_SITES = [
- {id:'W1',pos:{x:635,y:295},radius:24,role:'pond center'},
- {id:'W2',pos:{x:598,y:295},radius:22,role:'pond west'},
- {id:'W3',pos:{x:686,y:295},radius:22,role:'pond east'},
+ {id:'W1',pos:{x:635,y:295},radius:26,role:'pond center'},
+ {id:'W2',pos:{x:598,y:295},radius:26,role:'pond west'},
+ {id:'W3',pos:{x:686,y:295},radius:26,role:'pond east'},
 ] as const;
 
 function assert(ok:boolean,message:string):void {if(!ok)throw new Error(message);}

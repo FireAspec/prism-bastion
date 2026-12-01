@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {getMap} from '../../src/content/maps/lantern-garden';
 import {pointOnLane,pointInPolygon} from '../../src/contracts/geometry';
 import {analyzeGeometry,LAND_SITES,WATER_SITES} from '../../validation/maps/lantern-garden/geometry';
-import {replayCandidates,REPLAY_STATUS,guaranteedCreditsBeforeWave,executeCandidate} from '../../validation/maps/lantern-garden/replay.fixture';
+import {replayCandidates,REPLAY_STATUS,guaranteedCreditsBeforeWave,executeCandidate,auditCandidateBudget} from '../../validation/maps/lantern-garden/replay.fixture';
 import type {GameEngine,GameState} from '../../src/contracts';
 
 const read=(path:string)=>readFileSync(resolve(process.cwd(),path),'utf8');
@@ -138,8 +138,8 @@ describe('map 01: honest, executable strategy candidates',()=>{
   const initial={
    options:{mapId:'lantern-garden',difficulty:'easy',modeId:'standard',seed:380101,
     unlockedTowers:['needle','cannon','frost','beacon'],knowledge:[],players:[{id:'p1'}],endless:false},
-   towers:[],phase:'build',lives:200,credits:1000,rules:{maxLives:200},
-   stats:{spent:0,earned:0},
+   towers:[],phase:'build',lives:200,credits:1000,rules:{maxLives:200,rounds:40},
+   wave:0,tick:0,paused:false,autoStart:false,speed:1,enemies:[],stats:{spent:0,earned:0,leaks:0},
   } as unknown as GameState;
   let commands=0;
   const engine={getSnapshot:()=>initial,dispatch:()=>{commands++;return {ok:false,reason:'insufficient credits'};}} as unknown as GameEngine;
@@ -150,5 +150,38 @@ describe('map 01: honest, executable strategy candidates',()=>{
   expect(audit.placements).toHaveLength(0);
   expect(audit.failures).toEqual([expect.stringContaining('insufficient credits')]);
   expect(commands).toBe(1);
+ });
+});
+
+// Frozen prices from the four starting tower catalogs; actual integration reads TowerDef.
+const priceCatalog=[
+ {id:'needle',cost:250,prices:[[125,250,625,1500,3750],[125,250,625,1500,3750],[125,250,625,1500,3750]]},
+ {id:'cannon',cost:550,prices:[[275,550,1375,3300,8250],[305,605,1515,3630,9075],[250,495,1240,2970,7425]]},
+ {id:'beacon',cost:600,prices:[[300,600,1500,3600,9000],[300,600,1500,3600,9000],[285,570,1425,3420,8550]]},
+ {id:'frost',cost:500,prices:[[225,450,1125,2700,6750],[275,550,1375,3300,8250],[250,500,1250,3000,7500]]},
+].map(({id,cost,prices})=>({id,cost,paths:prices.map(path=>({upgrades:path.map(cost=>({cost}))}))}));
+
+describe('revision: catalog compatibility',()=>{
+ it('does not share mutable geometry or wave overrides between games',()=>{
+  const original=getMap();const copy=getMap();copy.lanes[0][0].x=12;copy.water[0][0].x=0;copy.waveOverrides[12].groups![0].count=0;
+  expect(getMap()).toEqual(original);
+ });
+ it('provides full 26px water footprints and detection coverage for both eastern towers',()=>{
+  expect(WATER_SITES.every(s=>s.radius>=26)).toBe(true);
+  expect(analyzeGeometry().safeWaterSites.every(s=>s.shoreClearance>=28)).toBe(true);
+  const d=LAND_SITES.find(s=>s.id==='D')!;
+  for(const id of ['B','I']){const a=LAND_SITES.find(s=>s.id===id)!;const dist=Math.hypot(a.pos.x-d.pos.x,a.pos.y-d.pos.y);expect(dist).toBeLessThan(180);expect(dist).toBeGreaterThan(52);}
+  for(const c of replayCandidates)expect(c.actions.some(a=>a.kind==='upgrade'&&a.key==='bD'&&a.path===1&&a.wave<=12&&a.tick===0)).toBe(true);
+ });
+ it('calculates prices, legal crosspaths and required earned credits for all three scripts',()=>{
+  const audits=replayCandidates.map(c=>auditCandidateBudget(c,priceCatalog));
+  expect(audits.map(a=>a.spent)).toEqual([8250,4216,9096]);
+  expect(audits.map(a=>a.requiredLayerCredits)).toEqual([0,190,1670]);
+ });
+ it('rejects a mock victory that never killed any bosses',()=>{
+  const state={options:{mapId:'lantern-garden',difficulty:'easy',modeId:'standard',seed:380101,unlockedTowers:['needle','cannon','frost','beacon'],knowledge:[],players:[{id:'p1'}],endless:false},towers:[],enemies:[],phase:'build',wave:0,tick:0,paused:false,autoStart:false,speed:1,lives:200,credits:1000,rules:{maxLives:200,rounds:40},stats:{spent:0,earned:0,leaks:0}} as unknown as GameState;
+  const engine={getSnapshot:()=>structuredClone(state),drainEvents:()=>[],dispatch:()=>{state.wave++;state.phase='wave';return {ok:true};},step:()=>{state.phase=state.wave===40?'victory':'build';}} as unknown as GameEngine;
+  const audit=executeCandidate(engine,{...replayCandidates[0],actions:[]});
+  expect(audit.status).toBe('rejected');expect(audit.completedWaves).toBe(40);expect(audit.failures).toContain('All three bosses must be killed, not leaked');
  });
 });
