@@ -5,6 +5,7 @@ import {getMap} from '../../src/content/maps/copper-creek';
 import {distanceToSegment,laneLength} from '../../src/contracts/geometry';
 import {inspectGeometry,isBuildable,sites} from '../../validation/maps/copper-creek/geometry';
 import {candidates,estimateBudget,FIRST_VISIT_TOWERS,optionsFor,executeReplay,PRICE_SNAPSHOT} from '../../validation/maps/copper-creek/replays';
+import type {} from '../../validation/maps/copper-creek/run';
 import type {GameEngine,GameState} from '../../src/contracts';
 const asset=(name:string)=>readFileSync(fileURLToPath(new URL(`../../public/art/maps/copper-creek/${name}`,import.meta.url)),'utf8');
 function coords(source:string,selector:string):number[][]{const match=source.match(new RegExp(`${selector}[^>]*points="([^"]+)"`));
@@ -26,6 +27,7 @@ describe('visual resources',()=>{
  it('includes separate thumbnail and interactive offline preview',()=>{expect(asset('background.svg')).toContain('viewBox="0 0 1280 720"');expect(asset('thumbnail.svg')).toContain('viewBox="0 0 640 360"');const html=asset('preview.html');expect(html).toContain('background.svg');expect(html).toContain('data-mode="iron-oath"');expect(html).toContain('max-width:1000px');expect(html).not.toMatch(/(?:src|href)=["']https?:\/\//);});
 });
 describe('replay candidates',()=>{
+ it('keeps the preview formations synchronized with replay placement steps',()=>{const html=asset('preview.html');const match=html.match(/const plans=(.*);/);expect(match).not.toBeNull();const plans=JSON.parse(match![1]);expect(plans.none).toEqual([]);for(const c of candidates){expect(plans[c.modeId]).toEqual(c.steps.filter(s=>s.kind==='place').map(s=>[s.slot,s.tower]));}for(const s of sites)expect(html).toContain(`${s.id}:[${s.pos.x},${s.pos.y},${s.radius}]`);});
  it('is explicit that combat has not been run',()=>{expect(candidates).toHaveLength(3);for(const c of candidates){expect(c.verified).toBe(false);expect(c.status).toBe('unverified');expect(c.counterplay).toHaveLength(3);expect(optionsFor(c).knowledge).toEqual([]);expect(optionsFor(c).difficulty).toBe('easy');}});
  it('uses only the six legally unlocked first-visit towers',()=>{for(const c of candidates){expect(optionsFor(c).unlockedTowers).toEqual([...FIRST_VISIT_TOWERS]);for(const s of c.steps)if(s.kind==='place')expect(FIRST_VISIT_TOWERS).toContain(s.tower);}});
  it('contains sorted tick-zero purchase schedules and two or more distinct formations',()=>{const layouts=new Set<string>();for(const c of candidates){expect(c.steps.map(s=>s.beforeWave)).toEqual([...c.steps.map(s=>s.beforeWave)].sort((a,b)=>a-b));expect(c.steps.every(s=>s.tick===0&&s.beforeWave>=1&&s.beforeWave<=40)).toBe(true);const placements=c.steps.filter(s=>s.kind==='place').map(s=>s.slot+':'+s.tower).sort();layouts.add(placements.join('|'));}expect(layouts.size).toBe(3);});
