@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Щитовой бастион — графическая приёмка</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #081324; color: #eef6ff; }
+    * { box-sizing: border-box; }
+    body { max-width: 1440px; margin: auto; padding: 32px clamp(16px,4vw,48px) 70px; background: radial-gradient(ellipse at 50% 0%, #203c53 0%, transparent 50%); }
+    h1 { margin: 0 0 8px; font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; }
+    h2 { color: #a9def0; margin: 42px 0 18px; font-size: 23px; }
+    p { color: #9faec5; margin: 0 0 24px; line-height: 1.55; }
+    .tag { display: inline-block; margin-bottom: 12px; border: 1px solid #478eac; color: #86ddf0; font-weight: 700; font-size: 11px; padding: 6px 11px; letter-spacing: .22em; border-radius: 99px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(225px,1fr)); gap: 14px; }
+    .entry { background: linear-gradient(140deg,#192a3c,#0b1a2c); border: 1px solid #31495d; border-radius: 16px; padding: 14px; box-shadow: inset 0 1px 0 #ffffff0c, 0 15px 30px #0002; }
+    .entry.a { border-color: #438a99; } .entry.b { border-color: #866047; } .entry.c { border-color: #715e9f; }
+    .frame { position: relative; aspect-ratio: 1; width: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 50% 44%,#28465a 0%,#101c30 48%,#0b1424 74%); }
+    .frame::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px); background-size: 28px 28px; opacity: .5; }
+    .frame::after { content: ""; position: absolute; width: 65%; height: 65%; border: 1px dashed #7da7b432; border-radius: 50%; }
+    img { position: relative; width: 96%; max-height: 100%; object-fit: contain; z-index: 2; filter: drop-shadow(0 6px 5px #0008); transition: transform .35s; }
+    .entry:hover img { transform: scale(1.09); }
+    .overlay { position: absolute; inset: 0; pointer-events: none; }
+    h3 { font-size: 15px; margin: 12px 2px 4px; } small { color: #99aabd; font-size: 12px; }
+    .path { border-left: 3px solid #678f9d; padding-left: 14px; }
+    .path.a { border-color: #80e6f9; } .path.b { border-color: #ffc16c; } .path.c { border-color: #c4a2ff; }
+    .path p { margin: 2px 0 16px; font-size: 14px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; }
+    .legend span { font-size: 12px; padding: 7px 10px; border: 1px solid #34475e; border-radius: 8px; background: #122134; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="tag">PRISM BASTION / CONTENT 32</div>
+  <h1>Щитовой бастион</h1>
+  <p>База, 15 полноразмерных векторных форм и шесть финальных вариантов с наложением второго пути. Все силуэты показаны на одинаковом масштабе и фоне; изображения открываются без подключения к сети.</p>
+  <section><h2>00 / Исходный форпост</h2>
+    <div class="grid"><article class="entry"><div class="frame"><img src="base.svg" alt="Базовый бастион" /></div><h3>Основание</h3><small>Бронеплиты, кристалл, восемь опорных граней</small></article></div>
+  </section>
+  <section class="path a"><h2>A / Последняя черта</h2><p>Сторожевые огни → ограждения → купол → шесть защитных обелисков.</p><div class="grid">
+    <article class="entry a"><div class="frame"><img src="a1.svg" alt="Сторожевые факелы" /></div><h3>T1 · Сторожевые факелы</h3><small>450 кредитов</small></article>
+    <article class="entry a"><div class="frame"><img src="a2.svg" alt="Линия прикрытия" /></div><h3>T2 · Линия прикрытия</h3><small>900 кредитов</small></article>
+    <article class="entry a"><div class="frame"><img src="a3.svg" alt="Сердце цитадели" /></div><h3>T3 · Сердце цитадели</h3><small>2 250 кредитов</small></article>
+    <article class="entry a"><div class="frame"><img src="a4.svg" alt="Нерушимая оболочка" /></div><h3>T4 · Нерушимая оболочка</h3><small>5 400 кредитов</small></article>
+    <article class="entry a"><div class="frame"><img src="a5.svg" alt="Шесть обелисков рассвета" /></div><h3>T5 · Шесть обелисков рассвета</h3><small>13 500 кредитов</small></article>
+  </div></section>
+  <section class="path b"><h2>B / Штурмовой бастион</h2><p>Закалённая броня → бронебойные казённики → таран → четыре тяжёлых орудия.</p><div class="grid">
+    <article class="entry b"><div class="frame"><img src="b1.svg" alt="Закалённый затвор" /></div><h3>T1 · Закалённый затвор</h3><small>475 кредитов</small></article>
+    <article class="entry b"><div class="frame"><img src="b2.svg" alt="Бронебойные казённики" /></div><h3>T2 · Бронебойные казённики</h3><small>945 кредитов</small></article>
+    <article class="entry b"><div class="frame"><img src="b3.svg" alt="Выдвижной таран" /></div><h3>T3 · Выдвижной таран</h3><small>2 365 кредитов</small></article>
+    <article class="entry b"><div class="frame"><img src="b4.svg" alt="Раскрытые амбразуры" /></div><h3>T4 · Раскрытые амбразуры</h3><small>5 670 кредитов</small></article>
+    <article class="entry b"><div class="frame"><img src="b5.svg" alt="Крепость четырёх громов" /></div><h3>T5 · Крепость четырёх громов</h3><small>14 175 кредитов</small></article>
+  </div></section>
+  <section class="path c"><h2>C / Крепостная сеть</h2><p>Линии передачи энергии → четыре генератора → замкнутый пульсирующий контур щита.</p><div class="grid">
+    <article class="entry c"><div class="frame"><img src="c1.svg" alt="Узел согласования" /></div><h3>T1 · Узел согласования</h3><small>430 кредитов</small></article>
+    <article class="entry c"><div class="frame"><img src="c2.svg" alt="Синхронные контуры" /></div><h3>T2 · Синхронные контуры</h3><small>855 кредитов</small></article>
+    <article class="entry c"><div class="frame"><img src="c3.svg" alt="Четыре связующих ядра" /></div><h3>T3 · Четыре связующих ядра</h3><small>2 140 кредитов</small></article>
+    <article class="entry c"><div class="frame"><img src="c4.svg" alt="Единый периметр" /></div><h3>T4 · Единый периметр</h3><small>5 130 кредитов</small></article>
+    <article class="entry c"><div class="frame"><img src="c5.svg" alt="Нексус неприступности" /></div><h3>T5 · Нексус неприступности</h3><small>12 825 кредитов</small></article>
+  </div></section>
+  <section><h2>Финальные комбинации / 5–2–0</h2><p>Первичная постройка всегда остаётся определяющим силуэтом. Малые элементы второго пути располагаются по внешним краям и не заменяют основную форму.</p>
+    <div class="grid">
+      <article class="entry a"><div class="frame"><img src="a5.svg" alt="A5 + B2" /><img class="overlay" src="b2-overlay.svg" alt="Накладка B2" /></div><h3>A5 · B2 · 0</h3><small>Последняя черта + бронебойные казённики</small></article>
+      <article class="entry a"><div class="frame"><img src="a5.svg" alt="A5 + C2" /><img class="overlay" src="c2-overlay.svg" alt="Накладка C2" /></div><h3>A5 · 0 · C2</h3><small>Последняя черта + контуры синхронизации</small></article>
+      <article class="entry b"><div class="frame"><img src="b5.svg" alt="B5 + A2" /><img class="overlay" src="a2-overlay.svg" alt="Накладка A2" /></div><h3>A2 · B5 · 0</h3><small>Крепость четырёх громов + прикрытие</small></article>
+      <article class="entry b"><div class="frame"><img src="b5.svg" alt="B5 + C2" /><img class="overlay" src="c2-overlay.svg" alt="Накладка C2" /></div><h3>0 · B5 · C2</h3><small>Крепость четырёх громов + сеть</small></article>
+      <article class="entry c"><div class="frame"><img src="c5.svg" alt="C5 + A2" /><img class="overlay" src="a2-overlay.svg" alt="Накладка A2" /></div><h3>A2 · 0 · C5</h3><small>Нексус + прикрытие</small></article>
+      <article class="entry c"><div class="frame"><img src="c5.svg" alt="C5 + B2" /><img class="overlay" src="b2-overlay.svg" alt="Накладка B2" /></div><h3>0 · B2 · C5</h3><small>Нексус + бронебойные казённики</small></article>
+    </div>
+  </section>
+  <section><h2>Накладки / отдельные SVG</h2><div class="grid">
+    <article class="entry"><div class="frame"><img src="a1-overlay.svg" alt="A1" /></div><h3>A1 · Дозор</h3></article>
+    <article class="entry"><div class="frame"><img src="a2-overlay.svg" alt="A2" /></div><h3>A2 · Прикрытие</h3></article>
+    <article class="entry"><div class="frame"><img src="b1-overlay.svg" alt="B1" /></div><h3>B1 · Казённики</h3></article>
+    <article class="entry"><div class="frame"><img src="b2-overlay.svg" alt="B2" /></div><h3>B2 · Пробитие</h3></article>
+    <article class="entry"><div class="frame"><img src="c1-overlay.svg" alt="C1" /></div><h3>C1 · Узлы</h3></article>
+    <article class="entry"><div class="frame"><img src="c2-overlay.svg" alt="C2" /></div><h3>C2 · Контур</h3></article>
+  </div></section>
+</body>
+</html>
