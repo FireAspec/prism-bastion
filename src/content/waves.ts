@@ -1,4 +1,4 @@
-import type {Difficulty, DifficultyDef, EnemyDef, SpawnGroup, WaveDef} from '../contracts';
+import type {Difficulty, DifficultyDef, EnemyDef, MapDef, SpawnGroup, WaveDef} from '../contracts';
 
 /** Seconds are used for at/every. Lane indices are nonnegative, mapped modulo
  * the current map's lane count by the simulation. No round-robin sentinel. */
@@ -128,7 +128,7 @@ export function getWaves(): WaveDef[] { return CAMPAIGN.map(copy); }
 /** Prefixes are intentionally not rescaled or re-randomised. */
 export function getWaveSet(difficulty: Difficulty): WaveDef[] {
   const rounds = ROUNDS[difficulty];
-  if (!rounds) throw new RangeError(`Unknown difficulty: ${String(difficulty)}`);
+  if (!Object.prototype.hasOwnProperty.call(ROUNDS, difficulty)) throw new RangeError(`Unknown difficulty: ${String(difficulty)}`);
   return CAMPAIGN.slice(0, rounds).map(copy);
 }
 
@@ -136,19 +136,24 @@ export function getWaveSet(difficulty: Difficulty): WaveDef[] {
  * Stateless endless schedule: bounded live population, no descendants, no
  * recycled storyline bosses. It grows in target toughness and speed rather
  * than increasing the enemy count indefinitely. Its reference reward is zero;
- * the simulation must also suppress meta-progress and difficulty round income
- * after the already-awarded standard victory.
+ * standard-victory profile rewards must be issued only once by the engine
+ * and progression service. Battle credits remain separate from meta-rewards.
  */
 export function getEndlessWave(wave: number, seed: number, enemies: EnemyDef[]): WaveDef {
   if (!Number.isSafeInteger(wave) || wave <= 100 || !Number.isSafeInteger(seed)) {
     throw new RangeError('Endless requires wave > 100 and a safe-integer seed');
   }
+  if (new Set(enemies.map(enemy => enemy.id)).size !== enemies.length) {
+    throw new RangeError('Duplicate enemy IDs');
+  }
   const pool = enemies.filter(enemy => !enemy.boss && enemy.children.length === 0 &&
     Number.isFinite(enemy.hp) && enemy.hp > 0 && Number.isFinite(enemy.speed) && enemy.speed > 0)
-    .sort((a, z) => a.hp - z.hp || a.id.localeCompare(z.id));
+    .sort((a, z) => a.hp - z.hp || (a.id < z.id ? -1 : a.id > z.id ? 1 : 0));
   if (!pool.length) throw new RangeError('Endless requires a non-splitting regular enemy');
 
-  let state = (seed ^ Math.imul(wave, 0x9e3779b9)) >>> 0;
+  // Mix high bits too: the API accepts safe integers, not just uint32.
+  let state = (seed ^ Math.imul(Math.floor(seed / 0x100000000), 0x85ebca6b) ^
+    Math.imul(wave, 0x9e3779b9) ^ Math.imul(Math.floor(wave / 0x100000000), 0xc2b2ae35)) >>> 0;
   const next = (): number => {
     state = (state + 0x6d2b79f5) >>> 0;
     let value = Math.imul(state ^ state >>> 15, state | 1);
@@ -180,8 +185,8 @@ export function getEndlessWave(wave: number, seed: number, enemies: EnemyDef[]):
  * Exact potential layer income assuming every parent, descendant and boss
  * phase summon is defeated. This is not a DPS or winnability calculation.
  * Does not add EnemyDef.bounty or round rewards a second time.
- * The frozen contract provides no generation limit: cycles are rejected, not
- * silently truncated to a made-up depth.
+ * The shared specification and combat cap descendants and phase summons at
+ * generation 3 (roots are generation 0). Cyclic catalogues are finite at that cap.
  */
 function layerValue(wave: WaveDef, enemies: EnemyDef[], centsFactor?: number): number {
   if (centsFactor !== undefined && (!Number.isFinite(centsFactor) || centsFactor < 0)) {
@@ -190,14 +195,12 @@ function layerValue(wave: WaveDef, enemies: EnemyDef[], centsFactor?: number): n
   const catalog = new Map(enemies.map(enemy => [enemy.id, enemy]));
   if (catalog.size !== enemies.length) throw new Error('Duplicate enemy IDs');
   const memo = new Map<string, number>();
-  const active = new Set<string>();
-  const total = (id: string): number => {
-    const cached = memo.get(id);
+  const total = (id: string, generation: number): number => {
+    const key = `${generation}:${id}`;
+    const cached = memo.get(key);
     if (cached !== undefined) return cached;
     const enemy = catalog.get(id);
     if (!enemy) throw new Error(`Missing enemy definition: ${id}`);
-    if (active.has(id)) throw new Error(`Cyclic descendant/phase income: ${id}`);
-    active.add(id);
     let totalHp = 0;
     let ownCash = 0;
     let own = 0;
@@ -209,24 +212,26 @@ function layerValue(wave: WaveDef, enemies: EnemyDef[], centsFactor?: number): n
       own += centsFactor === undefined ? layer.cash : Math.round(layer.cash * centsFactor * 100);
     }
     if (ownCash !== enemy.bounty) throw new Error(`Layer cash mismatch: ${id}`);
-    if (Math.abs(totalHp - enemy.hp) > 1e-6) throw new Error(`Layer HP mismatch: ${id}`);
+    if (!Number.isFinite(enemy.hp) || enemy.hp <= 0 || Math.abs(totalHp - enemy.hp) > 1e-6) throw new Error(`Layer HP mismatch: ${id}`);
     let value = own;
     for (const child of enemy.children) {
       if (!Number.isSafeInteger(child.count) || child.count < 0) throw new Error(`Invalid child count: ${id}`);
-      value += child.count * total(child.id);
+      if (generation < 3 && child.count > 0) value += child.count * total(child.id, generation + 1);
     }
     for (const phase of enemy.boss?.phases ?? []) {
       if (!Number.isSafeInteger(phase.count) || phase.count < 0) throw new Error(`Invalid phase count: ${id}`);
-      if (phase.spawn && phase.count) value += phase.count * total(phase.spawn);
+      if (generation < 3 && phase.count > 0) {
+        if (!phase.spawn) throw new Error(`Missing phase spawn ID: ${id}`);
+        value += phase.count * total(phase.spawn, generation + 1);
+      }
     }
-    active.delete(id);
     if (!Number.isSafeInteger(value)) throw new Error(`Invalid layer total: ${id}`);
-    memo.set(id, value);
+    memo.set(key, value);
     return value;
   };
   const budget = wave.groups.reduce((sum, group) => {
     if (!Number.isSafeInteger(group.count) || group.count < 0) throw new Error('Invalid spawn group count');
-    return sum + group.count * total(group.enemy);
+    return sum + group.count * total(group.enemy, 0);
   }, 0);
   if (!Number.isSafeInteger(budget)) throw new Error('Invalid wave layer budget');
   return budget;
@@ -244,7 +249,10 @@ export interface WaveBudgetRow {
   wave: number;
   beforeCredits: number;
   beforeSubunits: number;
+  /** Raw potential layer cash before income multipliers. */
   layerCash: number;
+  /** Potential layer payment after individual event rounding. */
+  paidLayerSubunits: number;
   roundReward: number;
   afterCredits: number;
   afterSubunits: number;
@@ -256,9 +264,10 @@ export interface WaveBudgetRow {
  * Half-cash halves starting money, each layer event, and each round reward;
  * only whole credits can be spent, the remainder carries into later waves.
  */
-export function getWaveBudgetLedger(difficulty: DifficultyDef, enemies: EnemyDef[], halfCash = false): WaveBudgetRow[] {
+export function getWaveBudgetLedger(difficulty: DifficultyDef, enemies: EnemyDef[], halfCash = false,
+  overrides: MapDef['waveOverrides'] = {}): WaveBudgetRow[] {
   const count = ROUNDS[difficulty.id];
-  if (!count || count !== difficulty.rounds) throw new RangeError('Invalid difficulty round count');
+  if (!Object.prototype.hasOwnProperty.call(ROUNDS, difficulty.id) || count !== difficulty.rounds) throw new RangeError('Invalid difficulty round count');
   const values = [difficulty.startCredits, difficulty.roundRewardBase, difficulty.roundRewardStep,
     difficulty.popCashMul];
   if (values.some(value => !Number.isFinite(value) || value < 0)) throw new RangeError('Invalid economy rules');
@@ -266,7 +275,9 @@ export function getWaveBudgetLedger(difficulty: DifficultyDef, enemies: EnemyDef
   let cents = Math.round(difficulty.startCredits * factor * 100);
   if (!Number.isSafeInteger(cents)) throw new RangeError('Invalid starting cash');
   const rows: WaveBudgetRow[] = [];
-  for (const wave of getWaveSet(difficulty.id)) {
+  for (const base of getWaveSet(difficulty.id)) {
+    // Same overlay as engine.scheduledWave; round rewards remain rule-owned.
+    const wave = {...base, ...overrides[base.number], number: base.number};
     const beforeCredits = Math.floor(cents / 100);
     const beforeSubunits = cents % 100;
     const layerCash = layerValue(wave, enemies);
@@ -275,7 +286,7 @@ export function getWaveBudgetLedger(difficulty: DifficultyDef, enemies: EnemyDef
     const rewardCents = Math.round(roundReward * 100);
     cents += layerCents + rewardCents;
     if (!Number.isSafeInteger(cents)) throw new RangeError('Wave cash exceeds safe integer range');
-    rows.push({wave: wave.number, beforeCredits, beforeSubunits, layerCash, roundReward,
+    rows.push({wave: wave.number, beforeCredits, beforeSubunits, layerCash, paidLayerSubunits: layerCents, roundReward,
       afterCredits: Math.floor(cents / 100), afterSubunits: cents % 100});
   }
   return rows;
