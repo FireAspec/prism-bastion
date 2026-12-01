@@ -163,10 +163,7 @@ boss milestones, корректную последовательность вр�
 предупреждения о боссах, воспроизводимость endless, границы количества,
 расчёт кассы с потомками и фазовыми призывами, предел поколений и overrides.
 
-**Нет утверждения о проходимости:** для него нужен независимый игровой replay
-первой карты и доступных `needle`, `cannon`, `frost`, `beacon`: точные позиции,
-покупки на тиках, seed, HP врагов, lives, касса, награды, фактическая геометрия
-и работа combat.step. В main эти модули ещё заглушки, но реализации присутствуют в отдельных PR. Таблица DPS или бюджет не заменяет воспроизведение стратегии.
+**Результат реального replay первой карты:** формальная победа Easy/standard на 40-й волне подтверждена (четыре записи с повторным исполнением команд и совпадающим digest). В лучшей записи осталось 56 жизней и 624 кредита. Все три босса при этом прошли до выхода; прохождение с уничтожением боссов не подтверждено. Подробности и запись ниже. Для остальных сложностей и режимов результат не подтверждён. Таблица DPS или бюджет не заменяет воспроизведение стратегии.
 Для half-cash и строгих испытаний необходимы отдельные replay-тесты после
 интеграции, затем настройка данных или явно согласованные `waveOverrides`
 каждой карты без нарушения оплачиваемых слоёв.
@@ -400,8 +397,1266 @@ n,слои,easy,easy HC,normal,normal HC,hard,hard HC,extreme,extreme HC
 | hard | 1376 | 2109 / 1054 | 990 | 2850 / 1425 | 44523 | 59893 / 29946.5 |
 | extreme | 1500 | 1974 / 987 | 1080 | 2674 / 1337 | 93803 | 109753 / 54876.5 |
 
-Возможность покупки в таблице не означает, что предыдущие волны можно пережить без расходов. Проверка реальных боевых действий требует headless replay по контракту (seed, tick, position, tower, path, lives, credits). Ветка balance-replays `1580e230` содержит runner, но не содержит подтверждённых побед. Публикация расчёта не заменяет эту проверку.
+Возможность покупки в таблице не означает, что предыдущие волны можно пережить без расходов. Проверка реальных боевых действий требует headless replay по контракту (seed, tick, position, tower, path, lives, credits). Ветка balance-replays `1580e230` содержит runner; ниже сохранена реально записанная и повторно проверенная победа Easy/standard, включая фактические покупки. Это не доказательство уничтожения боссов.
 
 ### Проверки ревизии
 
-На фактическом каталоге из 30 ID выполнено 3710 утверждений: последовательность волн, допустимость всех групп, сравнение кассы с независимым перечислением оплачиваемых слоёв (1120 строк по 16 комбинациям карты/сложности/режима), границы и воспроизводимость endless. Также 27 сценариев `tests/content/waves.test.ts` прошли в изолированной JavaScript-среде после удаления только аннотаций типов и с адаптером утверждений. Это не запуск Vitest, не strict typecheck и не production build. Текущая среда не получила checkout через Git (DNS), поэтому `npm run check` и реальный игровой replay в этой ревизии не подтверждены.
+На фактическом каталоге из 30 ID выполнено 3710 утверждений: последовательность волн, допустимость всех групп, сравнение кассы с независимым перечислением оплачиваемых слоёв (1120 строк по 16 комбинациям карты/сложности/режима), границы и воспроизводимость endless. Также 27 сценариев `tests/content/waves.test.ts` прошли в изолированной JavaScript-среде после удаления только аннотаций типов и с адаптером утверждений. Это не запуск Vitest, не strict typecheck и не production build. Локальный checkout был недоступен из-за DNS. Штатный GitHub Actions [check](https://github.com/FireAspec/prism-bastion/actions/runs/46751762820) на `54b58862` успешно выполнил `npm ci`, `npm run check` (strict TypeScript, 36 Vitest-тестов из 4 suites, из них 27 по волнам, и Vite build). Дополнительно реальный headless replay был проведён во временном изолированном checkout на GitHub Actions, не сливая чужие ветки.
+
+
+## Реальная проверка первой карты
+
+[Диагностика общих стратегий](https://github.com/FireAspec/prism-bastion/actions/runs/46752472706): три эвристики дошли до волны 35 и проиграли. [Целевые стратегии](https://github.com/FireAspec/prism-bastion/actions/runs/46753281504): пять побед Easy на волне 40, но все три босса утекли. [Повторное исполнение команд](https://github.com/FireAspec/prism-bastion/actions/runs/46753614584): четыре победы, каждая проверена через `replay()` с совпадением результата, контрольных точек, команд и SHA-256 digest. Команды принимались реальным engine; никаких подмен HP, кошелька, геометрии, знаний или результата не применялось. Боссов в этих записях не удалось уничтожить; это существенная недоработка баланса, а не доказательство невозможности их убить. Общий масштаб HP боссов не менялся. Рекомендуется отдельно проверить стратегии с пушкой/контролем и при необходимости согласовать явный map-specific override с владельцем карты. Не заменять этим проверку Normal/Hard/Extreme и Half-Cash. Диагностический checkout не является зависимостью unit tests и не входит в итоговую ветку.
+
+| Стратегия | Волна | Жизни | Кредиты | Утечки боссов | Повтор |
+|---|---:|---:|---:|---:|---|
+| targeted-4-strong | 40 | 56 | 624 | 3 | OK |
+| targeted-0 | 40 | 45 | 1173 | 3 | OK |
+| targeted-0-strong | 40 | 45 | 1173 | 3 | OK |
+| targeted-2-strong | 40 | 23 | 1467 | 3 | OK |
+
+### Воспроизведение лучшего результата
+
+Снимки кода: engine `f271f1d0d6f74ae9e93f2383fe8ecf1cf6fd1fd5`, combat `dcbc5f47ee3b969af0136f3358b612f2b92c8087`, needle `dd61c9e729e17a2c15228a12214c0b2cfe6e07c6`, cannon `0d26e1e45200b51185fb024f94fb8e8df568b070`, frost `607168dc581b6c7674915c2bf68fc4339b9f8be2`, beacon `7c37cd4273133668b1cc94413a62a4a0fc8364bc`, economy `d08adb3da215d604d18bf886ceab71fd1b50f382`, replay runner `1580e23057a2fa2ea58b351574e2c550cfe6409d`, waves `f1c6669bd38e62cda9bcdff07ca3cdd542f16f66`; враги, боссы, карта и режимы зафиксированы выше. Frozen contracts — исходный base. Из этих версий собрать во временной директории config: `version:1`, towers=[needle,cannon,frost,beacon], enemies=[...getEnemies(),...getBosses()], waves=getWaves(), maps=[getMap()], modes=getModes(), difficulties=getDifficulties(), knowledge=[], campaign=[], economy=getEconomy(), contentVersion='wave-audit-v1', knowledgeDiscount=0, startCredits=900, startLives=150, sellRatio=.7. Затем `cfg.contentDigest=digest(cfg); cfg.endlessWave=(n,s)=>getEndlessWave(n,s,cfg.enemies)`. Использовать `replay(cfg, record, options=>createGame(cfg,options,createCombat()),480000)` из указанного runner. Запись ниже — точный JSON принятой последовательности команд (включая seed, tick, координаты, пути, контрольные точки и результат).
+
+```json
+{
+ "schema": 1,
+ "contentDigest": "ef9c4993ed94207db62151097c612fc728e45bd4d46acec6688a922c2a9af479",
+ "cell": {
+  "mapId": "lantern-garden",
+  "difficulty": "easy",
+  "modeId": "standard",
+  "players": 1,
+  "availableTowers": [
+   "needle",
+   "cannon",
+   "frost",
+   "beacon"
+  ],
+  "profile": "first-arrival"
+ },
+ "seed": 3512026,
+ "strategy": {
+  "id": "targeted-4-strong",
+  "plan": [
+   "needle:202:R",
+   "needle:402:R",
+   "beacon:010:R",
+   "needle:502:R",
+   "needle:240:R",
+   "needle:250:R",
+   "beacon:210:R",
+   "needle:420:L",
+   "beacon:010:L",
+   "needle:420:L"
+  ]
+ },
+ "options": {
+  "mapId": "lantern-garden",
+  "difficulty": "easy",
+  "modeId": "standard",
+  "seed": 3512026,
+  "endless": false,
+  "unlockedTowers": [
+   "needle",
+   "cannon",
+   "frost",
+   "beacon"
+  ],
+  "knowledge": [],
+  "runId": "lantern-garden:easy:standard:1:3512026",
+  "players": [
+   {
+    "id": "p1",
+    "name": "Player 1",
+    "color": "#ffaa33",
+    "connected": true
+   }
+  ]
+ },
+ "actions": [
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "place",
+    "tower": "needle",
+    "pos": {
+     "x": 909,
+     "y": 307
+    },
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 2,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 2,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 0,
+   "time": 0,
+   "wave": 0,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 1917,
+   "time": 31.95,
+   "wave": 1,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 4362,
+   "time": 72.7,
+   "wave": 2,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 6492,
+   "time": 108.2,
+   "wave": 3,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 532
+   }
+  },
+  {
+   "tick": 6492,
+   "time": 108.2,
+   "wave": 3,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 9114,
+   "time": 151.9,
+   "wave": 4,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 11472,
+   "time": 191.2,
+   "wave": 5,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 13650,
+   "time": 227.5,
+   "wave": 6,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 15798,
+   "time": 263.3,
+   "wave": 7,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 18951,
+   "time": 315.85,
+   "wave": 8,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 21669,
+   "time": 361.15,
+   "wave": 9,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 1275
+   }
+  },
+  {
+   "tick": 21669,
+   "time": 361.15,
+   "wave": 9,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 22389,
+   "time": 373.15,
+   "wave": 10,
+   "command": {
+    "type": "target",
+    "tower": "t1",
+    "targeting": "strong",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": null
+   }
+  },
+  {
+   "tick": 32554,
+   "time": 542.5666666666666,
+   "wave": 10,
+   "command": {
+    "type": "target",
+    "tower": "t1",
+    "targeting": "first",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": null
+   }
+  },
+  {
+   "tick": 32554,
+   "time": 542.5666666666666,
+   "wave": 10,
+   "command": {
+    "type": "place",
+    "tower": "beacon",
+    "pos": {
+     "x": 965,
+     "y": 293
+    },
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1267",
+    "amount": 510
+   }
+  },
+  {
+   "tick": 32554,
+   "time": 542.5666666666666,
+   "wave": 10,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 34052,
+   "time": 567.5333333333333,
+   "wave": 11,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1267",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1267",
+    "amount": 255
+   }
+  },
+  {
+   "tick": 34052,
+   "time": 567.5333333333333,
+   "wave": 11,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 35862,
+   "time": 597.7,
+   "wave": 12,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 38260,
+   "time": 637.6666666666666,
+   "wave": 13,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 41132,
+   "time": 685.5333333333333,
+   "wave": 14,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 43703,
+   "time": 728.3833333333333,
+   "wave": 15,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 45814,
+   "time": 763.5666666666666,
+   "wave": 16,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 47996,
+   "time": 799.9333333333333,
+   "wave": 17,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 51341,
+   "time": 855.6833333333333,
+   "wave": 18,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 55333,
+   "time": 922.2166666666667,
+   "wave": 19,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 56053,
+   "time": 934.2166666666667,
+   "wave": 20,
+   "command": {
+    "type": "target",
+    "tower": "t1",
+    "targeting": "strong",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": null
+   }
+  },
+  {
+   "tick": 67873,
+   "time": 1131.2166666666667,
+   "wave": 20,
+   "command": {
+    "type": "target",
+    "tower": "t1",
+    "targeting": "first",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": null
+   }
+  },
+  {
+   "tick": 67873,
+   "time": 1131.2166666666667,
+   "wave": 20,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 69313,
+   "time": 1155.2166666666667,
+   "wave": 21,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": 3188
+   }
+  },
+  {
+   "tick": 70652,
+   "time": 1177.5333333333333,
+   "wave": 21,
+   "command": {
+    "type": "place",
+    "tower": "needle",
+    "pos": {
+     "x": 951,
+     "y": 349
+    },
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 70652,
+   "time": 1177.5333333333333,
+   "wave": 21,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 70652,
+   "time": 1177.5333333333333,
+   "wave": 21,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 73204,
+   "time": 1220.0666666666666,
+   "wave": 22,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 73204,
+   "time": 1220.0666666666666,
+   "wave": 22,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 73204,
+   "time": 1220.0666666666666,
+   "wave": 22,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 75784,
+   "time": 1263.0666666666666,
+   "wave": 23,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 75871,
+   "time": 1264.5166666666667,
+   "wave": 23,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 78386,
+   "time": 1306.4333333333334,
+   "wave": 24,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 532
+   }
+  },
+  {
+   "tick": 78386,
+   "time": 1306.4333333333334,
+   "wave": 24,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 81047,
+   "time": 1350.7833333333333,
+   "wave": 25,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 84500,
+   "time": 1408.3333333333333,
+   "wave": 26,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 86999,
+   "time": 1449.9833333333333,
+   "wave": 27,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 1275
+   }
+  },
+  {
+   "tick": 86999,
+   "time": 1449.9833333333333,
+   "wave": 27,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 90063,
+   "time": 1501.05,
+   "wave": 28,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 93538,
+   "time": 1558.9666666666667,
+   "wave": 29,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 96136,
+   "time": 1602.2666666666667,
+   "wave": 30,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 98651,
+   "time": 1644.1833333333334,
+   "wave": 31,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 102195,
+   "time": 1703.25,
+   "wave": 32,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 104631,
+   "time": 1743.85,
+   "wave": 33,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 107562,
+   "time": 1792.7,
+   "wave": 34,
+   "command": {
+    "type": "upgrade",
+    "tower": "t4507",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": 3188
+   }
+  },
+  {
+   "tick": 107562,
+   "time": 1792.7,
+   "wave": 34,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 110262,
+   "time": 1837.7,
+   "wave": 35,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1267",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1267",
+    "amount": 255
+   }
+  },
+  {
+   "tick": 110262,
+   "time": 1837.7,
+   "wave": 35,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 114465,
+   "time": 1907.75,
+   "wave": 36,
+   "command": {
+    "type": "upgrade",
+    "tower": "t1267",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1267",
+    "amount": 510
+   }
+  },
+  {
+   "tick": 114465,
+   "time": 1907.75,
+   "wave": 36,
+   "command": {
+    "type": "place",
+    "tower": "needle",
+    "pos": {
+     "x": 363,
+     "y": 531
+    },
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 114465,
+   "time": 1907.75,
+   "wave": 36,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 116760,
+   "time": 1946,
+   "wave": 37,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 117843,
+   "time": 1964.05,
+   "wave": 37,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 1,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 117843,
+   "time": 1964.05,
+   "wave": 37,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 107
+   }
+  },
+  {
+   "tick": 117843,
+   "time": 1964.05,
+   "wave": 37,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 120003,
+   "time": 2000.05,
+   "wave": 38,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 213
+   }
+  },
+  {
+   "tick": 121443,
+   "time": 2024.05,
+   "wave": 38,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 123003,
+   "time": 2050.05,
+   "wave": 39,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 532
+   }
+  },
+  {
+   "tick": 125378,
+   "time": 2089.633333333333,
+   "wave": 39,
+   "command": {
+    "type": "startWave",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": null,
+    "amount": null
+   }
+  },
+  {
+   "tick": 126128,
+   "time": 2102.133333333333,
+   "wave": 40,
+   "command": {
+    "type": "target",
+    "tower": "t1",
+    "targeting": "strong",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t1",
+    "amount": null
+   }
+  },
+  {
+   "tick": 126128,
+   "time": 2102.133333333333,
+   "wave": 40,
+   "command": {
+    "type": "target",
+    "tower": "t4507",
+    "targeting": "strong",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t4507",
+    "amount": null
+   }
+  },
+  {
+   "tick": 126128,
+   "time": 2102.133333333333,
+   "wave": 40,
+   "command": {
+    "type": "target",
+    "tower": "t11122",
+    "targeting": "strong",
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": null
+   }
+  },
+  {
+   "tick": 130448,
+   "time": 2174.133333333333,
+   "wave": 40,
+   "command": {
+    "type": "upgrade",
+    "tower": "t11122",
+    "path": 0,
+    "actor": "p1"
+   },
+   "result": {
+    "entity": "t11122",
+    "amount": 1275
+   }
+  }
+ ],
+ "bossCheckpoints": [
+  {
+   "wave": 10,
+   "credits": 49,
+   "t5": [],
+   "spent": 2660
+  },
+  {
+   "wave": 20,
+   "credits": 2481,
+   "t5": [],
+   "spent": 3425
+  },
+  {
+   "wave": 40,
+   "credits": 735,
+   "t5": [
+    {
+     "id": "needle",
+     "tiers": [
+      5,
+      0,
+      2
+     ]
+    },
+    {
+     "id": "needle",
+     "tiers": [
+      2,
+      5,
+      0
+     ]
+    }
+   ],
+   "spent": 14611
+  }
+ ],
+ "result": {
+  "won": true,
+  "phase": "victory",
+  "wave": 40,
+  "tick": 137562,
+  "lives": 56,
+  "credits": 624,
+  "stats": {
+   "spent": 15886,
+   "earned": 15510,
+   "kills": 1212,
+   "damage": 89921.84856533172,
+   "leaks": 6,
+   "abilities": 0,
+   "cashSubunits": 0
+  },
+  "towers": [
+   {
+    "defId": "needle",
+    "tiers": [
+     5,
+     0,
+     2
+    ],
+    "invested": 5848,
+    "damage": 75092.60721066313,
+    "generated": 0,
+    "kills": 1146
+   },
+   {
+    "defId": "beacon",
+    "tiers": [
+     2,
+     1,
+     0
+    ],
+    "invested": 1530,
+    "damage": 0,
+    "generated": 0,
+    "kills": 0
+   },
+   {
+    "defId": "needle",
+    "tiers": [
+     2,
+     5,
+     0
+    ],
+    "invested": 5848,
+    "damage": 11965.319242666723,
+    "generated": 0,
+    "kills": 66
+   },
+   {
+    "defId": "needle",
+    "tiers": [
+     4,
+     2,
+     0
+    ],
+    "invested": 2660,
+    "damage": 2863.922111999977,
+    "generated": 0,
+    "kills": 0
+   }
+  ]
+ },
+ "digest": "2a31d7f3569e704153c8f480948dcb7bdb9a3f55d0c7fd1c2769a0bcc534fd7f"
+}
+```
+
+Фактический бюджет перед каждой принятой покупкой в этой записи (wave=0 означает строительство до первой волны; координаты и entity содержатся в JSON):
+
+| Тик | Волна | Команда | Касса до | Касса после |
+|---:|---:|---|---:|---:|
+| 0 | 0 | place needle (909,307) | 1000 | 787 |
+| 0 | 0 | upgrade t1 path 0 | 787 | 680 |
+| 0 | 0 | upgrade t1 path 0 | 680 | 467 |
+| 0 | 0 | upgrade t1 path 2 | 467 | 360 |
+| 0 | 0 | upgrade t1 path 2 | 360 | 147 |
+| 6492 | 3 | upgrade t1 path 0 | 586 | 54 |
+| 21669 | 9 | upgrade t1 path 0 | 1324 | 49 |
+| 32554 | 10 | place beacon (965,293) | 515 | 5 |
+| 34052 | 11 | upgrade t1267 path 1 | 266 | 11 |
+| 69313 | 21 | upgrade t1 path 0 | 3191 | 3 |
+| 70652 | 21 | place needle (951,349) | 369 | 156 |
+| 70652 | 21 | upgrade t4507 path 0 | 156 | 49 |
+| 73204 | 22 | upgrade t4507 path 0 | 383 | 170 |
+| 73204 | 22 | upgrade t4507 path 1 | 170 | 63 |
+| 75784 | 23 | upgrade t4507 path 1 | 224 | 11 |
+| 78386 | 24 | upgrade t4507 path 1 | 617 | 85 |
+| 86999 | 27 | upgrade t4507 path 1 | 1292 | 17 |
+| 107562 | 34 | upgrade t4507 path 1 | 3206 | 18 |
+| 110262 | 35 | upgrade t1267 path 0 | 457 | 202 |
+| 114465 | 36 | upgrade t1267 path 0 | 786 | 276 |
+| 114465 | 36 | place needle (363,531) | 276 | 63 |
+| 116760 | 37 | upgrade t11122 path 1 | 109 | 2 |
+| 117843 | 37 | upgrade t11122 path 1 | 397 | 184 |
+| 117843 | 37 | upgrade t11122 path 0 | 184 | 77 |
+| 120003 | 38 | upgrade t11122 path 0 | 227 | 14 |
+| 123003 | 39 | upgrade t11122 path 0 | 546 | 14 |
+| 130448 | 40 | upgrade t11122 path 0 | 1328 | 53 |
+
+Повторный результат: wave=40, lives=56, credits=624, digest=`2a31d7f3569e704153c8f480948dcb7bdb9a3f55d0c7fd1c2769a0bcc534fd7f`. Утечки боссов: e786, e3247, e13929. Гарантировать уничтожение всех боссов и победу на более высокой сложности пока нельзя.
