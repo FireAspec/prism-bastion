@@ -149,6 +149,34 @@ describe('Orchard content', () => {
     expect(energy.abilities.map(a=>a.kind)).toContain('overclock');
   });
 
+  it('uses executable A5 healing and self-only B5 overclock with independent detection', () => {
+    const def = getTower();
+    const harvest = fixtureResolve(def,[5,0,0]);
+    // Passive barrier would currently heal twice (combat tick + engine wave end).
+    expect(harvest.effects.some(e => e.kind === 'barrier')).toBe(false);
+    expect(harvest.abilities).toEqual([{
+      id: 'orchard-restoration', name: 'Плод возрождения',
+      description: expect.any(String), cooldown: 90, kind: 'barrier',
+      power: 3, duration: 0, radius: 0, element: 'energy',
+    }]);
+    for (const tier of [3,4,5] as const) {
+      const energized = fixtureResolve(def,[0,tier,0]);
+      expect(energized.attack.detects).toBe(true);
+      expect(energized.attack.element).toBe('electric');
+      expect(energized.attack.mode).toBe('pulse');
+      expect(energized.effects.find(e => e.id === 'orchard-lantern')?.stat).toBe('detect');
+    }
+    const energized = fixtureResolve(def,[0,5,0]);
+    const power = energized.abilities.find(a => a.id === 'orchard-storm-feed');
+    expect(power).toMatchObject({kind: 'overclock', power: 0.08,
+      duration: 10, cooldown: 80, radius: 0});
+    // Actual combat interprets overclock on the activating tower only.
+    expect(value(energized.effects,'orchard-tempo')).toBe(0.42);
+    const combined = fixtureResolve(def,[5,2,0]);
+    expect(combined.abilities.some(a => a.kind === 'barrier')).toBe(true);
+    expect(value(combined.effects,'orchard-tempo')).toBe(0.13);
+  });
+
   it('has 16 distinct safe full-body SVGs, six overlays, and a complete local preview', () => {
     const names = ['base', ...'abc'.split('').flatMap(p=>[1,2,3,4,5].map(t=>p+t))];
     const overlays = 'abc'.split('').flatMap(p=>[1,2].map(t=>`${p}${t}-overlay`));

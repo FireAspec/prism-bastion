@@ -29,7 +29,7 @@ const inert: AttackDef = {
   projectileRadius: 0, homing: false, windup: 0, arc: 0,
 };
 function pulse(damage: number, interval: number, range: number, stun = 0): AttackDef {
-  return {...inert, damage, interval, range, pierce: 18, shieldMultiplier: 1.3,
+  return {...inert, damage, interval, range, pierce: 18, detects: true, shieldMultiplier: 1.3,
     statuses: stun > 0 ? [{kind: 'stun', power: 1, duration: stun, maxStacks: 1}] : []};
 }
 function ring(damage: number, interval: number, range: number, slow: number, marked = false): AttackDef {
@@ -68,10 +68,13 @@ export function getTower(): TowerDef {
           upgrade('a', 4, 'Сад четырёх сезонов', '620 кредитов за волну, +15% за убийства (максимум 250) и +7% урона соседним башням в радиусе 150.',
             3990, '#f9cf6b', [income(620), effect('orchard-pollen', 'harvest', 0.15, 155, 0, 250),
               effect('orchard-nourish', 'aura', 0.07, 150, 0, 0, {stat: 'damage'})]),
-          upgrade('a', 5, 'Пять солнцеплодов', 'Пять сияющих деревьев: 1450 за волну, +20% за убийства (до 500), +16% урона соседям и восстановление 3 жизней в конце волны (не в режимах с лимитом 1).',
+          upgrade('a', 5, 'Пять солнцеплодов', 'Пять сияющих деревьев: 1450 за волну, +20% за убийства (до 500), +16% урона соседям; активное восстановление 3 жизней во время волны, откат 90 с (недоступно при лимите 1 жизнь).',
             9975, '#ffe993', [income(1450), effect('orchard-pollen', 'harvest', 0.2, 180, 0, 500),
-              effect('orchard-nourish', 'aura', 0.16, 180, 0, 0, {stat: 'damage'}),
-              effect('orchard-restoration', 'barrier', 3, 0, 0, 3)]),
+              effect('orchard-nourish', 'aura', 0.16, 180, 0, 0, {stat: 'damage'})],
+            {abilities: [{id: 'orchard-restoration', name: 'Плод возрождения',
+              description: 'Во время волны восстанавливает до 3 потерянных жизней маяка. Не работает при лимите одной жизни.',
+              cooldown: 90, kind: 'barrier', power: 3, duration: 0,
+              radius: 0, element: 'energy'}]}),
         ],
       },
       {
@@ -88,14 +91,14 @@ export function getTower(): TowerDef {
             4200, '#7edcf9', [tempo(0.29, 175), detection(175),
               effect('orchard-reach', 'aura', 0.08, 175, 0, 0, {stat: 'range'})],
             {replaceAttack: pulse(27, 1.8, 122)}),
-          upgrade('b', 5, 'Древо живой молнии', '+42% скорости, +15% дальности, раскрытие скрытых в радиусе 200; импульс 60 урона раз в 1.2 с, краткий стан 0.18 с. Активная «Грозовая подпитка»: усиление 8% на 10 с, откат 80 с.',
+          upgrade('b', 5, 'Древо живой молнии', '+42% скорости и +15% дальности соседям в радиусе 200, обнаружение скрытых; собственный импульс 60 урона раз в 1.2 с со станом 0.18 с. Активная «Грозовая подпитка»: +8% темпа собственных импульсов на 10 с, откат 80 с.',
             10500, '#a7faff', [tempo(0.42, 200), detection(200),
               effect('orchard-reach', 'aura', 0.15, 200, 0, 0, {stat: 'range'})],
             {replaceAttack: pulse(60, 1.2, 148, 0.18),
               abilities: [{id: 'orchard-storm-feed', name: 'Грозовая подпитка',
-                description: 'Ускорение союзников в радиусе 200 на 8% на 10 секунд, перезарядка 80 секунд.',
+                description: 'Ускоряет только собственные электрические импульсы сада на 8% в течение 10 секунд, перезарядка 80 секунд.',
                 cooldown: 80, kind: 'overclock', power: 0.08, duration: 10,
-                radius: 200, element: 'electric'}]}),
+                radius: 0, element: 'electric'}]}),
         ],
       },
       {
