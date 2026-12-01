@@ -15,8 +15,8 @@ const files = fileURLToPath(new URL('../../public/art/towers/harbor/', import.me
 /** Fixture of the frozen resolver rules, not a stand-in combat engine. */
 function fixtureResolve(def: TowerDef, tiers: Tiers): ResolvedTower {
   if (!legalTiers(tiers)) throw new RangeError('Illegal tiers');
-  const main = ([0, 1, 2] as PathIndex[]).find(p => tiers[p] > 2)
-    ?? ([0, 1, 2] as PathIndex[]).find(p => tiers[p] > 0);
+  const main = ([0, 1, 2] as PathIndex[]).filter(p => tiers[p] > 0)
+    .sort((a,b) => tiers[b]-tiers[a] || a-b)[0];
   const secondary = ([0, 1, 2] as PathIndex[]).find(p => p !== main && tiers[p] > 0);
   const all = def.paths.map((p, index) => p.upgrades.slice(0, tiers[index]));
   const replacement = main === undefined ? undefined : [...all[main]].reverse().find(u => u.replaceAttack)?.replaceAttack;
@@ -45,7 +45,7 @@ function fixtureResolve(def: TowerDef, tiers: Tiers): ResolvedTower {
     }
     for (const status of item.addStatuses ?? []) {
       const prior = statuses.get(status.kind);
-      statuses.set(status.kind, prior && prior.duration > status.duration ? prior : status);
+      statuses.set(status.kind, prior ? {kind: status.kind, power: Math.max(prior.power,status.power), duration: Math.max(prior.duration,status.duration), maxStacks: Math.max(prior.maxStacks??1,status.maxStacks??1)} : {...status});
     }
     for (const e of item.effects ?? []) effects.set(e.id, e);
     for (const a of item.abilities ?? []) abilities.set(a.id, a);
@@ -108,6 +108,12 @@ describe('Дозорный причал — данные и покупка', () 
     const reached = new Set(['0,0,0']);
     for (const t of matrix) {
       const r = fixtureResolve(tower, t);
+      const highest = Math.max(...t);
+      const primary = highest ? t.indexOf(highest) : -1;
+      const secondary = t.findIndex((n,p)=>n>0 && p!==primary);
+      expect(r.mainPath).toBe(primary<0 ? undefined : primary);
+      expect(r.visual.asset).toBe(`/art/towers/harbor/${primary<0?'base':`${'abc'[primary]}${highest}`}.svg`);
+      expect(r.secondaryOverlay).toBe(secondary<0 ? undefined : `/art/towers/harbor/${'abc'[secondary]}${t[secondary]}-overlay.svg`);
       expect(Object.values(r.attack).flatMap(v => typeof v === 'number' ? [v] : [])
         .every(n => Number.isFinite(n))).toBe(true);
       expect(r.attack.damage).toBeGreaterThan(0);
@@ -151,10 +157,33 @@ describe('Дозорный причал — данные и покупка', () 
       expect(resolved.secondaryOverlay).toBe(`/art/towers/harbor/${'abc'[secondary]}2-overlay.svg`);
       expect(existsSync(`${files}${'abc'[secondary]}2-overlay.svg`)).toBe(true);
       expect(resolved.attack.mode).toBe(['drone','mortar','tide'][primary]);
-      if (primary === 0) expect(resolved.attack.count).toBeGreaterThanOrEqual(7);
-      if (primary === 1) expect(resolved.attack.splash).toBeGreaterThanOrEqual(80);
+      if (primary === 0) expect(resolved.attack.count).toBe(8);
+      if (primary === 1) expect(resolved.attack.splash).toBe(100);
       if (primary === 2) expect(resolved.effects.find(e=>e.id==='harbor-port-income')?.power).toBe(500);
     }
+  });
+
+  it('uses executable geometry and a bounded nonzero echo radius', () => {
+    const def = getTower();
+    const a4 = fixtureResolve(def,[4,0,0]);
+    const a5 = fixtureResolve(def,[5,0,0]);
+    const echo = a4.effects.find(e=>e.kind==='echo')!;
+    expect([echo.power,echo.radius,echo.interval,echo.cap]).toEqual([.35,80,3,2]);
+    expect(a5.effects.filter(e=>e.kind==='echo')).toHaveLength(1);
+    expect([a5.attack.mode,a5.attack.count,a5.attack.pierce,a5.attack.splash,a5.attack.shieldMultiplier]).toEqual(['drone',8,2,0,1.2]);
+    expect(a5.attack.damage/a5.attack.interval*a5.attack.count).toBeCloseTo(429.7924298);
+    const b5 = fixtureResolve(def,[0,5,0]);
+    expect([b5.attack.mode,b5.attack.count,b5.attack.pierce,b5.attack.splash,b5.attack.armorPierce]).toEqual(['mortar',3,1,100,9]);
+    const c3 = fixtureResolve(def,[0,0,3]);
+    const c4 = fixtureResolve(def,[0,0,4]);
+    const c5 = fixtureResolve(def,[0,0,5]);
+    expect(c3.attack.range).toBe(210);
+    expect(c4.attack.range).toBeCloseTo(235.2);
+    expect(c5.attack.range).toBeCloseTo(280);
+    expect([c5.attack.mode,c5.attack.count,c5.attack.pierce,c5.attack.splash]).toEqual(['tide',2,1,0]);
+    expect(c5.attack.statuses.find(s=>s.kind==='mark')?.duration).toBe(3);
+    expect(fixtureResolve(def,[2,0,5]).attack.count).toBe(3);
+    expect(fixtureResolve(def,[0,2,5]).attack.range).toBeCloseTo(324.8);
   });
 
   it('retains useful combat on trade path in modes forbidding income and disallows self-compounding support definitions', () => {
@@ -195,7 +224,7 @@ describe('Дозорный причал — полный визуальный и
       expect(series[4].length).toBeGreaterThan(6000);
     }
     const html=readFileSync(`${files}preview.html`,'utf8');
-    for(const n of [...names,...overlays.filter(n=>n.endsWith('2-overlay'))]) expect(html).toContain(`${n}.svg`);
+    for(const n of [...names,...overlays]) expect(html).toContain(`${n}.svg`);
     expect(html.match(/class="combo"/g)??[]).toHaveLength(6);
     expect(html).not.toMatch(/https?:\/\//);
   });
