@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Shield Bastion B 1">
+<g transform="scale(0.5)">
+<defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#64869d"/><stop offset=".38" stop-color="#31485d"/><stop offset=".7" stop-color="#1c2f46"/><stop offset="1" stop-color="#102438"/></linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c48"/><stop offset=".6" stop-color="#593242"/><stop offset="1" stop-color="#15283b"/></linearGradient>
+    <radialGradient id="crystal" cx=".35" cy=".26" r=".85"><stop stop-color="#fff"/><stop offset=".26" stop-color="#ffbc68"/><stop offset=".73" stop-color="#8d4c48"/><stop offset="1" stop-color="#111f39"/></radialGradient>
+    <radialGradient id="light"><stop stop-color="#fff"/><stop offset=".45" stop-color="#ffbc68"/><stop offset="1" stop-color="#8d4c48"/></radialGradient>
+    <radialGradient id="dome" cx=".4" cy=".2" r=".95"><stop stop-color="#ffbc68" stop-opacity=".76"/><stop offset=".5" stop-color="#ffbc68" stop-opacity=".3"/><stop offset="1" stop-color="#8d4c48" stop-opacity=".3"/></radialGradient>
+    <filter id="bloom" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  </defs>
+
+<g transform="translate(38 146) rotate(-95) scale(0.54)"><path d="M-13 12 L-15-16 L-11-26 L11-26 L15-16 L13 12Z" fill="url(#steel)" stroke="#0a1624" stroke-width="4"/><rect x="-8" y="-36" width="16" height="28" rx="3" fill="url(#armor)" stroke="#0a1624" stroke-width="3"/><rect x="-10" y="-38" width="20" height="7" rx="2" fill="#151d28" stroke="url(#light)" stroke-width="2"/><path d="M-6 -18 L-6 -30" stroke="url(#light)" stroke-width="2.5"/><circle r="11" cy="6" fill="#24333e" stroke="#ffcf87" stroke-width="3"/><circle r="4" cy="6" fill="url(#light)"/></g><g transform="translate(218 146) rotate(95) scale(0.54)"><path d="M-13 12 L-15-16 L-11-26 L11-26 L15-16 L13 12Z" fill="url(#steel)" stroke="#0a1624" stroke-width="4"/><rect x="-8" y="-36" width="16" height="28" rx="3" fill="url(#armor)" stroke="#0a1624" stroke-width="3"/><rect x="-10" y="-38" width="20" height="7" rx="2" fill="#151d28" stroke="url(#light)" stroke-width="2"/><path d="M-6 -18 L-6 -30" stroke="url(#light)" stroke-width="2.5"/><circle r="11" cy="6" fill="#24333e" stroke="#ffcf87" stroke-width="3"/><circle r="4" cy="6" fill="url(#light)"/></g>
+</g>
+</svg>
