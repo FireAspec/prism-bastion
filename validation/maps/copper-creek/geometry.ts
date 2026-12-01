@@ -7,13 +7,13 @@ export const sites:Site[]=[
  {id:'upper',label:'Верхняя застава',kind:'land',pos:{x:203,y:271},radius:36,purpose:'Ранний огонь'},
  {id:'garden',label:'Первый сад',kind:'land',pos:{x:438,y:365},radius:36,purpose:'Охват первой петли'},
  {id:'lower',label:'Нижняя дуга',kind:'land',pos:{x:303,y:518},radius:35,purpose:'Добивание первой петли'},
- {id:'beacon',label:'Фонарная терраса',kind:'land',pos:{x:445,y:481},radius:31,purpose:'Поддержка'},
+ {id:'beacon',label:'Фонарная терраса',kind:'land',pos:{x:265,y:355},radius:31,purpose:'Фонарь охватывает три позиции первой петли'},
  {id:'ridge',label:'Верхний гребень',kind:'land',pos:{x:700,y:93},radius:34,purpose:'Огонь на второй подход'},
  {id:'court',label:'Второй сад',kind:'land',pos:{x:823,y:342},radius:36,purpose:'Охват второй петли'},
  {id:'final',label:'Последний рубеж',kind:'land',pos:{x:1044,y:499},radius:36,purpose:'Резерв у выхода'},
  {id:'meadow',label:'Луговая опора',kind:'land',pos:{x:697,y:552},radius:29,purpose:'Запасная сухая позиция'},
  {id:'creek',label:'Русло ручья',kind:'water',pos:{x:656,y:368},radius:32,purpose:'Будущая водная башня'},
- {id:'oxbow',label:'Старая заводь',kind:'water',pos:{x:74,y:330},radius:24,purpose:'Запасная водная башня'},
+ {id:'oxbow',label:'Старая заводь',kind:'water',pos:{x:74,y:330},radius:26,purpose:'Запасная водная башня'},
 ];
 export interface GeometryReport{map:string;pathLength:number;pathWidth:number;segments:number;travelSeconds:{fast:number;ordinary:number;boss:number};landSites:string[];waterSites:string[];issues:string[];ok:boolean;}
 const EPS=1e-7;
@@ -29,6 +29,7 @@ const touches=(p:Vec,r:number,poly:Vec[])=>pointInPolygon(p,poly)||edges(poly).s
 const contains=(p:Vec,r:number,poly:Vec[])=>pointInPolygon(p,poly)&&edges(poly).every(([a,b])=>distanceToSegment(p,a,b)>=r-EPS);
 export function isBuildable(map:MapDef,site:Site):boolean{
  const {pos:p,radius:r}=site;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(r)||r<=0)return false;
  if(p.x-r<0||p.y-r<0||p.x+r>WORLD.width||p.y+r>WORLD.height)return false;
  if(map.lanes.some(l=>l.slice(1).some((q,i)=>distanceToSegment(p,l[i],q)<r+map.pathWidth/2-EPS)))return false;
  if(map.blocked.some(poly=>touches(p,r,poly)))return false;

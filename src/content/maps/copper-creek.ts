@@ -1,4 +1,4 @@
-import type {MapDef,Vec,WaveDef} from '../../contracts';
+import type {MapDef,Vec} from '../../contracts';
 
 const route:Vec[]=[
  {x:0,y:152},{x:82,y:150},{x:210,y:151},{x:300,y:174},
@@ -35,14 +35,29 @@ const blocked:Vec[][]=[
 
 /** Fresh copies prevent one run or diagnostic from mutating another. */
 export function getMap():MapDef{
- const bossWave=(boss:string,at:number,preview:string):Partial<WaveDef>=>({
-  boss,preview,groups:[{enemy:boss,count:1,at,every:0,lane:0}],
- });
- const waveOverrides:Record<number,Partial<WaveDef>>={
-  10:bossWave('boss-carapace',12,'Панцирник: броня и фазовые осколки.'),
-  20:bossWave('boss-brood',12,'Матка осколков: потомство на двух изгибах.'),
-  40:bossWave('boss-mirror',14,'Зеркальный регент: щиты и теневые призывы.'),
+ // The shared schedule already includes boss escorts and the simulation maps
+ // its lane indices modulo the number of lanes. Override only inaccurate
+ // multi-lane descriptions; never remove escorts or change boss health.
+ const previews:Record<number,string>={
+  27:'Два состава на одной извилистой дороге.',
+  41:'Одновременные бегуны на общем входе.',
+  42:'Быстрые искры и прочные оболочки.',
+  44:'Щиты, затем скрытые враги на той же дороге.',
+  45:'Медные стены и лимонные искры.',
+  46:'Мошки и тяжёлый караул на общей дороге.',
+  50:'Три группы с разными темпами.',
+  52:'Медный заслон и скрытые враги.',
+  55:'Большая осада: три состава на одном пути.',
+  64:'Три вида сопротивления на общем маршруте.',
+  71:'Две группы радужных кристаллов.',
+  72:'Быстрые цели на общей дороге.',
+  81:'Монолит и скрытая охрана.',
+  87:'Два состава глашатаев.',
+  92:'Глашатаи и невидимая охрана.',
+  96:'Три радужные группы на общем входе.',
  };
+ const waveOverrides:MapDef['waveOverrides']=Object.fromEntries(
+  Object.entries(previews).map(([wave,preview])=>[Number(wave),{preview}]));
  const copy=(poly:Vec[]):Vec[]=>poly.map(p=>({...p}));
  return {
   id:'copper-creek',name:'Медный ручей',

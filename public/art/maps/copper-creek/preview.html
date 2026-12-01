@@ -42,10 +42,8 @@
   <p>Маркер показывает только движение по геометрии, не ход реального боя.</p>
  </aside></div></main><script>
  const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
- const sites={upper:[203,271,36],garden:[438,365,36],lower:[303,518,35],beacon:[445,481,31],ridge:[700,93,34],court:[823,342,36],final:[1044,499,36],meadow:[697,552,29],creek:[656,368,32],oxbow:[74,330,24]};
- const plans={none:[],standard:[['upper','needle'],['garden','frost'],['lower','cannon'],['beacon','beacon'],['court','scatter'],['final','ember'],['ridge','needle'],['meadow','cannon']],
- 'half-cash':[['upper','needle'],['garden','needle'],['lower','scatter'],['court','frost'],['beacon','beacon'],['final','cannon']],
- 'iron-oath':[['upper','needle'],['lower','cannon'],['garden','frost'],['court','needle'],['beacon','beacon'],['meadow','ember'],['final','scatter']]};
+ const sites={upper:[203,271,36],garden:[438,365,36],lower:[303,518,35],beacon:[265,355,31],ridge:[700,93,34],court:[823,342,36],final:[1044,499,36],meadow:[697,552,29],creek:[656,368,32],oxbow:[74,330,26]};
+ const plans={"none":[],"standard":[["upper","needle"],["lower","cannon"],["beacon","beacon"],["garden","frost"],["court","scatter"],["final","ember"]],"half-cash":[["upper","needle"],["beacon","beacon"],["lower","cannon"],["court","scatter"]],"iron-oath":[["upper","needle"],["lower","cannon"],["beacon","beacon"],["garden","frost"],["court","scatter"],["meadow","ember"]]};
  const colors={needle:'#eddd89',cannon:'#f4a66b',frost:'#92d9eb',beacon:'#b1c6ff',scatter:'#e5b8ff',ember:'#ff9d70'};
  const hints={none:'Свободные площадки вокруг обеих петель.',standard:'Контроль первого сада и резерв у выхода.', 'half-cash':'Экономный старт и постепенная поддержка.', 'iron-oath':'Раздельные позиции без права на утечку.'};
  function draw(tag,attrs,into){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);into.append(el);return el;}
