@@ -31,29 +31,33 @@ const applyDelta = (attack:AttackDef,delta:StatDelta):AttackDef => ({
  arc:attack.arc+(delta.arcAdd??0),
 });
 
-// Fixture-only resolver, independent of the unfinished combat module.
-// Apply secondary tiers first, main tiers second; multipliers are commutative.
+// Contract fixture: highest tier selects the visual (lower path index wins ties).
+// Apply deltas A→B→C and merge status kinds and effect/ability IDs.
 function resolve(tiers:Tiers):Fixture {
  if(!legalTiers(tiers))throw new Error('Illegal tier combination');
  let attack:AttackDef = {...tower.attack,statuses:[...tower.attack.statuses]};
- const effects=[...tower.effects];
- const abilities=tower.abilities.map(a=>a.id);
- const main = tiers.findIndex(x=>x>2);
- const preferred = main>=0?main:tiers.findIndex(x=>x>0);
- const order = ([0,1,2] as PathIndex[]).filter(x=>x!==preferred).concat(
-  preferred>=0?[preferred as PathIndex]:[],
- );
+ const effects=new Map(tower.effects.map(e=>[e.id,e] as const));
+ const abilities=new Set(tower.abilities.map(a=>a.id));
+ const order:PathIndex[]=[0,1,2];
+ const preferred=order.filter(p=>tiers[p]>0).sort((a,b)=>tiers[b]-tiers[a]||a-b)[0]??-1;
  for(const path of order){
   for(const up of tower.paths[path].upgrades.slice(0,tiers[path])){
    attack=applyDelta(attack,up.delta);
-   attack.statuses.push(...(up.addStatuses??[]));
-   effects.push(...(up.effects??[]));
-   abilities.push(...(up.abilities??[]).map(a=>a.id));
+   for(const status of up.addStatuses??[]){
+    const prior=attack.statuses.find(s=>s.kind===status.kind);
+    if(prior){
+     prior.power=Math.max(prior.power,status.power);
+     prior.duration=Math.max(prior.duration,status.duration);
+     prior.maxStacks=Math.max(prior.maxStacks??1,status.maxStacks??1);
+    }else attack.statuses.push({...status});
+   }
+   for(const effect of up.effects??[])effects.set(effect.id,effect);
+   for(const ability of up.abilities??[])abilities.add(ability.id);
   }
  }
  const visual = preferred>=0?tower.paths[preferred].upgrades[tiers[preferred]-1].visual:tower.visual;
  const secondary = order.find(x=>x!==preferred&&tiers[x]>0);
- return {attack,effects,abilities,visual,
+ return {attack,effects:[...effects.values()],abilities:[...abilities],visual,
   secondaryOverlay:secondary===undefined?undefined:`/art/towers/coral/${'abc'[secondary]}${tiers[secondary]}-overlay.svg`};
 }
 const finiteDeep = (value:unknown):boolean => {
@@ -98,7 +102,12 @@ describe('coral content contract',()=>{
    legalCount++;
    const r=resolve(t);
    expect(finiteDeep(r)).toBe(true);
-   expect(r.attack.interval).toBeGreaterThan(0.01);
+   expect(r.attack.interval).toBeGreaterThanOrEqual(0.05);
+   expect(r.attack.splash).toBe(0);
+   expect(new Set(r.attack.statuses.map(s=>s.kind)).size).toBe(r.attack.statuses.length);
+   expect(r.effects.filter(e=>e.kind==='deathBurst').length).toBeLessThanOrEqual(1);
+   const main=([0,1,2] as const).filter(p=>t[p]>0).sort((i,j)=>t[j]-t[i]||i-j)[0];
+   expect(r.visual.asset).toBe(main===undefined?tower.visual.asset:tower.paths[main].upgrades[t[main]-1].visual.asset);
    expect(r.attack.range).toBeGreaterThan(0);
    expect(r.attack.damage).toBeGreaterThan(0);
    expect(r.attack.count).toBeGreaterThan(0);
@@ -129,7 +138,7 @@ describe('coral content contract',()=>{
   expect(resolve([5,0,2]).attack.statuses.some(s=>s.kind==='poison')).toBe(true);
   expect(resolve([2,5,0]).attack.count).toBe(4);
   expect(resolve([0,5,2]).attack.detects).toBe(true);
-  expect(resolve([2,0,5]).attack.count).toBe(4);
+  expect(resolve([2,0,5]).attack.count).toBe(5);
   expect(resolve([0,2,5]).attack.statuses.some(s=>s.kind==='wet')).toBe(true);
  });
  it('has three distinct material endgame changes, not nominal stat boosts',()=>{
@@ -138,14 +147,36 @@ describe('coral content contract',()=>{
   expect(a5.attack.pierce-a4.attack.pierce).toBe(7);
   expect(a5.abilities).toContain('coral-a-white-tide');
   const b4=resolve([0,4,0]);const b5=resolve([0,5,0]);
-  expect(b5.effects.length).toBe(b4.effects.length+1);
-  expect(b5.effects.find(x=>x.id==='coral-b-heart')?.radius).toBe(215);
+  expect(b5.effects.length).toBe(b4.effects.length);
+  expect(b5.effects.filter(x=>x.stat==='damage')).toEqual([expect.objectContaining({id:'coral-b-living-damage',power:0.2,radius:215})]);
+  expect(b5.effects.find(x=>x.stat==='range')?.power).toBe(0.14);
   expect(b5.abilities).toContain('coral-b-heart-pulse');
   const c4=resolve([0,0,4]);const c5=resolve([0,0,5]);
-  expect(c5.effects.length).toBe(c4.effects.length+1);
-  expect(c5.attack.statuses.length).toBe(c4.attack.statuses.length+1);
+  expect(c5.effects.length).toBe(c4.effects.length);
+  expect(c5.attack.statuses.length).toBe(c4.attack.statuses.length);
+  expect(c5.attack.statuses.filter(s=>s.kind==='poison')).toEqual([{kind:'poison',power:16,duration:6,maxStacks:5}]);
+  expect(c4.effects[0]).toMatchObject({power:42,radius:62,status:{kind:'poison',power:6,duration:4,maxStacks:3}});
+  expect(c5.effects[0]).toMatchObject({id:'coral-c-infection-bloom',power:120,radius:110,status:{kind:'poison',power:16,duration:6,maxStacks:5}});
   expect(c5.effects.every(e=>e.status?.kind==='poison')).toBe(true);
   expect(c5.abilities).toContain('coral-c-medusa-nova');
+ });
+ it('chooses the highest visual tier and keeps all crosspath effects',()=>{
+  expect(resolve([1,2,0]).visual.asset).toContain('/b2.svg');
+  expect(resolve([2,1,0]).visual.asset).toContain('/a2.svg');
+  expect(resolve([0,2,2]).visual.asset).toContain('/b2.svg');
+  expect(resolve([1,2,0]).secondaryOverlay).toContain('/a1-overlay.svg');
+  const c1=resolve([5,0,1]);
+  expect(c1.attack.armorPierce).toBe(5);
+  expect(c1.attack.statuses).toContainEqual({kind:'slow',power:0.12,duration:1.25,maxStacks:1});
+  expect(resolve([0,0,2]).attack.statuses.find(s=>s.kind==='poison')).toMatchObject({power:2,duration:3,maxStacks:2});
+  expect(resolve([0,0,3]).attack.statuses.find(s=>s.kind==='poison')).toMatchObject({power:6,duration:4,maxStacks:3});
+ });
+ it('returns independent catalog data on every call',()=>{
+  const first=getTower(); const second=getTower();
+  first.attack.damage=99; first.paths[2].upgrades[1].addStatuses![0].power=99;
+  expect(second.attack.damage).toBe(8);
+  expect(second.paths[2].upgrades[1].addStatuses![0].power).toBe(2);
+  expect(getTower()).toEqual(second);
  });
  it('keeps every local SVG self-contained and all variants visibly different',()=>{
   const required=['base',...['a','b','c'].flatMap(p=>[1,2,3,4,5].map(t=>p+t)),
