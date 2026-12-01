@@ -1,0 +1,93 @@
+{
+  "module": "lantern-garden",
+  "baseCommit": "65ae156626cab219a9d8a6e7e6a63f8b4663d1f7",
+  "contractVersion": 1,
+  "geometry": {
+    "status": "checked",
+    "command": "node --import tsx validation/maps/lantern-garden/geometry.ts",
+    "valid": true,
+    "world": [
+      1280,
+      720
+    ],
+    "lanes": 1,
+    "vertices": 34,
+    "turnbacks": 2,
+    "pathLengthPixels": 3248.24,
+    "pathWidthPixels": 46,
+    "minimumPathSegmentPixels": 35.06,
+    "minimumPolygonCenterlineClearancePixels": 44.18,
+    "landSitesValidated": 10,
+    "alternativeWaterSitesValidated": 3,
+    "fastTransitAt115PxPerSecond": 28.25,
+    "slowTransitAt52PxPerSecond": 62.47,
+    "minimumWaterFootprintRadius": 26,
+    "watchBeacon": {
+      "site": "D",
+      "position": [
+        885,
+        348
+      ],
+      "detectionRadius": 180,
+      "coveredSites": [
+        "B",
+        "I"
+      ]
+    }
+  },
+  "art": {
+    "status": "rendered-and-viewed",
+    "resolution": [
+      1366,
+      768
+    ],
+    "backgroundScreenshot": "validation/maps/lantern-garden/background-1366x768.png",
+    "thumbnailScreenshot": "validation/maps/lantern-garden/thumbnail-1366x768.png",
+    "browserPreviewStatus": "html-static; Chromium navigation blocked by environment administrator",
+    "browserPreviewReason": "Playwright Chromium was available but file navigation returned ERR_BLOCKED_BY_ADMINISTRATOR."
+  },
+  "replays": {
+    "status": "unverified",
+    "seed": 380101,
+    "difficulty": "easy",
+    "modes": [
+      "standard",
+      "half-cash",
+      "iron-oath"
+    ],
+    "actualEngineRun": false,
+    "reason": "Real dependencies exist in separate feature branches; main remains at base and GitHub git clone is unavailable in the validation environment. Campaign branch remains pending.",
+    "executableFixture": "validation/maps/lantern-garden/replay.fixture.ts",
+    "claimedVictory": false,
+    "integrationRunner": "validation/maps/lantern-garden/run-integrated.ts",
+    "branchRunner": "validation/maps/lantern-garden/run-from-branches.sh",
+    "budgetAudit": [
+      {
+        "mode": "standard",
+        "spent": 8250,
+        "requiredLayerCredits": 0
+      },
+      {
+        "mode": "half-cash",
+        "spent": 4216,
+        "requiredLayerCredits": 190
+      },
+      {
+        "mode": "iron-oath",
+        "spent": 9096,
+        "requiredLayerCredits": 1670
+      }
+    ]
+  },
+  "tests": {
+    "previousCommit": "97e80c3ef5c5df46ec13eb0ada4373a31bfa202f",
+    "previousGitHubActionsRun": 39913443549,
+    "previousStatus": "passed",
+    "currentStrictMapGeometryReplayCompile": "passed",
+    "currentNodeAssertions": "passed",
+    "currentGeometry": "passed",
+    "currentBudgetAudit": "passed",
+    "branchRunnerShellSyntax": "passed",
+    "currentFullCheck": "not run locally: Vitest unavailable; GitHub CI pending"
+  }
+}
