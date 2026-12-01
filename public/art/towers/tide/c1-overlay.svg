@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Вторичная ветка C1"><defs>
+  <linearGradient id="copper" x2="1" y2="1"><stop stop-color="#f6c28b"/><stop offset=".3" stop-color="#b76d48"/><stop offset=".65" stop-color="#5c3340"/><stop offset="1" stop-color="#d99e70"/></linearGradient>
+  <linearGradient id="steel" x2=".85" y2="1"><stop stop-color="#bfeaf2"/><stop offset=".3" stop-color="#5c8e9a"/><stop offset=".7" stop-color="#294858"/><stop offset="1" stop-color="#8dc8d6"/></linearGradient>
+  <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b5ffec"/><stop offset=".32" stop-color="#50d5e5"/><stop offset=".7" stop-color="#177391"/><stop offset="1" stop-color="#124366"/></linearGradient>
+  <linearGradient id="ice" x1="0" x2=".9" y1="0" y2="1"><stop stop-color="#fff" stop-opacity=".97"/><stop offset=".28" stop-color="#c9fbff"/><stop offset=".65" stop-color="#63ccef"/><stop offset="1" stop-color="#245e9e"/></linearGradient>
+  <radialGradient id="abyss"><stop stop-color="#b7fff4"/><stop offset=".22" stop-color="#3bd9ce"/><stop offset=".56" stop-color="#126d87"/><stop offset=".8" stop-color="#102a56"/><stop offset="1" stop-color="#091a33"/></radialGradient>
+  <radialGradient id="halo"><stop stop-color="#8affeb" stop-opacity=".75"/><stop offset="1" stop-color="#7af2f8" stop-opacity="0"/></radialGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.1"/></filter>
+</defs><g transform="translate(25 75) scale(0.56) rotate(28)">
+    <circle r="15" fill="#0d354c" stroke="url(#copper)" stroke-width="4"/>
+    <circle r="11" fill="#163d56" stroke="#85e7e3" stroke-width="1"/>
+    <path transform="rotate(0)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/><path transform="rotate(120)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/><path transform="rotate(240)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/>
+    <circle r="3.5" fill="#e4f5ce" stroke="#d4a875" stroke-width="1.5"/>
+  </g><g transform="translate(103 75) scale(0.56) rotate(70)">
+    <circle r="15" fill="#0d354c" stroke="url(#copper)" stroke-width="4"/>
+    <circle r="11" fill="#163d56" stroke="#85e7e3" stroke-width="1"/>
+    <path transform="rotate(0)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/><path transform="rotate(120)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/><path transform="rotate(240)" d="M0 -3Q-12 -13 -2 -11Q8 -11 8 -5Z" fill="url(#steel)" stroke="#84f8ec" stroke-width=".7"/>
+    <circle r="3.5" fill="#e4f5ce" stroke="#d4a875" stroke-width="1.5"/>
+  </g></svg>
