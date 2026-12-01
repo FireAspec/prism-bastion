@@ -27,7 +27,7 @@ function harvest(power:number, radius:number, cap:number):EffectDef {
 }
 function reserve(power:number, cooldown:number):AbilityDef {
   return {id:'mint-reserve', name:'Открыть резерв',
-    description:`Получить ${power} кредитов немедленно; перезарядка ${cooldown} с игрового времени.`,
+    description:`Получить ${power} кредитов во время активной волны (до модификаторов режима); перезарядка ${cooldown} с игрового времени.`,
     kind:'mint', power, cooldown, duration:0, radius:0, element:'kinetic'};
 }
 

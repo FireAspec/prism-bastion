@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import type {EffectDef, ResolvedTower, Tiers, TowerDef, UpgradeDef} from '../../src/contracts';
+import type {EffectDef, ResolvedTower, Tiers, TowerDef} from '../../src/contracts';
 import {legalTiers, sellRefund} from '../../src/contracts/rules';
 import {getTower} from '../../src/content/towers/mint';
 
@@ -15,7 +15,7 @@ function resolveFixture(def:TowerDef, tiers:Tiers):ResolvedTower {
   const effects = new Map(def.effects.map(e=>[e.id, {...e}]));
   const abilities = new Map(def.abilities.map(a=>[a.id, {...a}]));
   const active = [0,1,2].filter(i=>tiers[i]>0);
-  const mainPath = active.find(i=>tiers[i]>2) ?? active[0] ?? 0;
+  const mainPath = active.reduce<number|undefined>((best,i)=>best===undefined||tiers[i]>tiers[best]?i:best,undefined);
   for(let path=0;path<3;path++) {
     for(let level=0;level<tiers[path];level++) {
       const upgrade = def.paths[path].upgrades[level];
@@ -26,8 +26,8 @@ function resolveFixture(def:TowerDef, tiers:Tiers):ResolvedTower {
   const secondary = active.find(i=>i!==mainPath);
   return {
     attack:structuredClone(def.attack), effects:[...effects.values()], abilities:[...abilities.values()],
-    visual:tiers[mainPath] ? structuredClone(def.paths[mainPath].upgrades[tiers[mainPath]-1].visual) : structuredClone(def.visual),
-    mainPath:mainPath as 0|1|2,
+    visual:mainPath===undefined ? structuredClone(def.visual) : structuredClone(def.paths[mainPath].upgrades[tiers[mainPath]-1].visual),
+    ...(mainPath===undefined ? {} : {mainPath:mainPath as 0|1|2}),
     secondaryOverlay:secondary===undefined ? undefined : `/art/towers/mint/${'abc'[secondary]}${tiers[secondary]}-overlay.svg`,
   };
 }
@@ -94,7 +94,17 @@ describe('mint content',()=>{
       expect(new Set(resolved.effects.map(e=>e.id)).size).toBe(resolved.effects.length);
       expect(new Set(resolved.abilities.map(a=>a.id)).size).toBe(resolved.abilities.length);
       const i=byId(resolved.effects,'mint-wave-income');
-      expect(i?.power).toBeGreaterThanOrEqual(65);
+      expect(i?.power).toBe([65,95,135,260,540,1280][tiers[0]]);
+      expect(resolved.effects.filter(e=>e.kind==='income')).toHaveLength(1);
+      expect(resolved.effects.some(e=>e.kind==='interest')).toBe(false);
+      expect(resolved.abilities.length).toBe(tiers[2]>=3?1:0);
+      if(tiers[2]>=3)expect(resolved.abilities[0]).toMatchObject({
+        kind:'mint',power:[450,1300,3600][tiers[2]-3],cooldown:[130,145,165][tiers[2]-3],
+      });
+      expect(resolved.effects.filter(e=>e.kind==='harvest')).toHaveLength(tiers[1]>=3?1:0);
+      if(tiers[1]>=3)expect(byId(resolved.effects,'mint-harvest')).toMatchObject({
+        power:[.14,.20,.28][tiers[1]-3],radius:[175,195,230][tiers[1]-3],cap:[150,400,1150][tiers[1]-3],
+      });
       const harvest=byId(resolved.effects,'mint-harvest');
       if(harvest){expect(harvest.kind).toBe('harvest');expect(harvest.cap).toBeGreaterThan(0);expect(harvest.power).toBeLessThan(1);}
       const filename=resolved.visual.asset.split('/').at(-1)!;
@@ -104,6 +114,22 @@ describe('mint content',()=>{
     expect(legalTiers([1,1,1])).toBe(false);
     expect(legalTiers([3,3,0])).toBe(false);
     expect(legalTiers([5,5,0])).toBe(false);
+  });
+
+  it('uses the higher early tier, breaks ties by branch index, and keeps the base unselected',()=>{
+    const def=getTower();
+    expect(resolveFixture(def,[0,0,0])).toMatchObject({visual:def.visual});
+    expect(resolveFixture(def,[0,0,0]).mainPath).toBeUndefined();
+    for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){
+      for(const [first,second,main] of [[1,2,b],[2,1,a],[2,2,a],[1,1,a]]){
+        const tiers:Tiers=[0,0,0];tiers[a]=first;tiers[b]=second;
+        const secondary=main===a?b:a;
+        const resolved=resolveFixture(def,tiers);
+        expect(resolved.mainPath).toBe(main);
+        expect(resolved.visual.asset).toBe(`/art/towers/mint/${'abc'[main]}${tiers[main]}.svg`);
+        expect(resolved.secondaryOverlay).toBe(`/art/towers/mint/${'abc'[secondary]}${tiers[secondary]}-overlay.svg`);
+      }
+    }
   });
 
   it('keeps the primary tier-five identity for each of six 5-2-0 combinations',()=>{
@@ -174,6 +200,7 @@ describe('mint content',()=>{
     }
     const preview=readFileSync(join(root,'preview.html'),'utf8');
     expect(preview).toContain('Шесть финальных сочетаний');
-    for(const name of names)if(!name.endsWith('1-overlay'))expect(preview).toContain(`${name}.svg`);
+    for(const name of names)expect(preview).toContain(`src="${name}.svg"`);
+    expect(new Set(names.map(name=>readFileSync(join(root,`${name}.svg`),'utf8'))).size).toBe(22);
   });
 });
