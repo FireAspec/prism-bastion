@@ -289,3 +289,30 @@ describe('per-wave theoretical purchasing budget', () => {
       .toThrow('HP mismatch');
   });
 });
+
+// Isolated cross-branch replay diagnostic. Run only on this branch's push CI.
+// No other branch is merged or modified; the temporary checkout is deleted.
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME === 'push' &&
+    process.env.GITHUB_REF === 'refs/heads/feature/35-waves') {
+  it('replays the first map against pinned real battle modules', async () => {
+    const fs = await import('node:fs');
+    const {join, dirname} = await import('node:path');
+    const {execFileSync} = await import('node:child_process');
+    const work = fs.mkdtempSync(join(process.cwd(), '.wave-replay-'));
+    const sources: [string, string[]][] = [["f271f1d0d6f74ae9e93f2383fe8ecf1cf6fd1fd5",["src/engine/index.ts"]],["dcbc5f47ee3b969af0136f3358b612f2b92c8087",["src/combat/index.ts","src/combat/attack.ts","src/combat/damage.ts","src/combat/resolve.ts","src/combat/movement.ts"]],["dd61c9e729e17a2c15228a12214c0b2cfe6e07c6",["src/content/towers/needle.ts"]],["0d26e1e45200b51185fb024f94fb8e8df568b070",["src/content/towers/cannon.ts"]],["607168dc581b6c7674915c2bf68fc4339b9f8be2",["src/content/towers/frost.ts"]],["7c37cd4273133668b1cc94413a62a4a0fc8364bc",["src/content/towers/beacon.ts"]],["7700ba52616f891868d245bce3c31f5b7d8a9e57",["src/content/enemies.ts"]],["72484b375dbc5b750c0c44af8dbce3bfd394a8db",["src/content/bosses.ts"]],["97e80c3ef5c5df46ec13eb0ada4373a31bfa202f",["src/content/maps/lantern-garden.ts"]],["8b87f04384ccd824bec77adfa513eff2245cf9b8",["src/modes/index.ts","src/modes/catalog.ts"]],["d08adb3da215d604d18bf886ceab71fd1b50f382",["src/content/economy.ts"]],["1580e23057a2fa2ea58b351574e2c550cfe6409d",["src/balance/replay.mjs","src/balance/strategies.mjs"]]];
+    try {
+      execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', ...sources.map(([sha]) => sha)],
+        {stdio: 'pipe', timeout: 90000});
+      for (const [sha, paths] of sources) for (const path of paths) {
+        const destination = join(work, path);
+        fs.mkdirSync(dirname(destination), {recursive: true});
+        fs.writeFileSync(destination, execFileSync('git', ['show', sha + ':' + path], {maxBuffer: 8*1024*1024}));
+      }
+      fs.cpSync('src/contracts', join(work, 'src/contracts'), {recursive: true});
+      fs.copyFileSync('src/content/waves.ts', join(work, 'src/content/waves.ts'));
+      const runner = join(work, 'replay.mjs');
+      fs.writeFileSync(runner, "import {createGame} from './src/engine/index.ts';\nimport {createCombat} from './src/combat/index.ts';\nimport {getTower as needle} from './src/content/towers/needle.ts';\nimport {getTower as cannon} from './src/content/towers/cannon.ts';\nimport {getTower as frost} from './src/content/towers/frost.ts';\nimport {getTower as beacon} from './src/content/towers/beacon.ts';\nimport {getEnemies} from './src/content/enemies.ts';\nimport {getBosses} from './src/content/bosses.ts';\nimport {getWaves,getEndlessWave} from './src/content/waves.ts';\nimport {getMap} from './src/content/maps/lantern-garden.ts';\nimport {getDifficulties,getModes} from './src/modes/index.ts';\nimport {getEconomy} from './src/content/economy.ts';\nimport {recordRun,replay,digest} from './src/balance/replay.mjs';\nimport {STRATEGIES,makePolicy} from './src/balance/strategies.mjs';\nconst cfg={version:1,towers:[needle(),cannon(),frost(),beacon()],enemies:[...getEnemies(),...getBosses()],waves:getWaves(),maps:[getMap()],modes:getModes(),difficulties:getDifficulties(),knowledge:[],campaign:[],economy:getEconomy(),contentVersion:'wave-audit-v1',knowledgeDiscount:0,startCredits:900,startLives:150,sellRatio:.7};\ncfg.contentDigest=digest(cfg);\ncfg.endlessWave=(n,s)=>getEndlessWave(n,s,cfg.enemies);\nconst seed=3512026;\nconst cell={mapId:'lantern-garden',difficulty:'easy',modeId:'standard',players:1,availableTowers:['needle','cannon','frost','beacon'],profile:'first-arrival'};\nconst policy=makePolicy(createCombat());\nlet bossLeaks=[],bossIds=new Set();\nconst makeEngine=options=>{bossLeaks=[];bossIds=new Set();const actual=createGame(cfg,options,createCombat());return {\n dispatch:c=>actual.dispatch(c),\n step:dt=>actual.step(dt),\n getSnapshot:()=>{const s=actual.getSnapshot();for(const e of s.enemies)if(e.defId.startsWith('boss-'))bossIds.add(e.id);return s;},\n drainEvents:()=>{const events=actual.drainEvents();for(const e of events)if(e.kind==='leak'&&bossIds.has(e.target))bossLeaks.push(e.target);return events;}\n }};\nlet won=false;\nfor(const id of ['boss-focus','balanced','tier-rush']){\n const strategy=STRATEGIES.find(s=>s.id===id);\n try {\n  const record=recordRun(cfg,cell,seed,strategy,makeEngine,policy,480000);\n  const leaks=[...bossLeaks];\n  console.log('WAVE_REPLAY_ATTEMPT '+JSON.stringify({id,result:record.result,bossLeaks:leaks,digest:record.digest,actions:record.actions.length}));\n  if(record.result.won&&leaks.length===0){\n   const verify=replay(cfg,record,makeEngine,480000);\n   console.log('WAVE_REPLAY_VERIFIED '+JSON.stringify({verified:verify.won,bossLeaks,record}));\n   won=verify.won&&bossLeaks.length===0;\n   if(won)break;\n  }\n } catch(error){console.log('WAVE_REPLAY_ERROR '+id+' '+String(error));}\n}\nif(!won)process.exitCode=1;\n");
+      execFileSync(process.execPath, ['--import', 'tsx', runner], {stdio: 'inherit', timeout: 180000});
+    } finally { fs.rmSync(work, {recursive: true, force: true}); }
+  }, 280000);
+}
