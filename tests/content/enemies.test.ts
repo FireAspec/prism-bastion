@@ -9,12 +9,12 @@ const enemies=getEnemies();
 const byId=new Map(enemies.map(e=>[e.id,e]));
 const ids=['scarlet','amber','lemon','jade','azure','violet','iron','glass','cloak','regrow','shield','split','ruby','glacier','copper','obsidian','dart','swarm','aegis','royal','hollow','prismatic','juggernaut','herald'];
 
-function budget(id:string,ancestors:string[]=[]):number {
+function budget(id:string,ancestors:string[]=[],initialGeneration=0):number {
   if(ancestors.includes(id)) throw new Error(`Cycle ${id}`);
-  if(ancestors.length>3) throw new Error(`Generation >3 at ${id}`);
+  if(initialGeneration+ancestors.length>3) throw new Error(`Generation >3 at ${id}`);
   const enemy=byId.get(id);
   if(!enemy) throw new Error(`Unknown child ${id}`);
-  return enemy.bounty+enemy.children.reduce((sum,c)=>sum+c.count*budget(c.id,[...ancestors,id]),0);
+  return enemy.bounty+enemy.children.reduce((sum,c)=>sum+c.count*budget(c.id,[...ancestors,id],initialGeneration),0);
 }
 
 describe('enemy catalogue v1',()=>{
@@ -89,6 +89,13 @@ describe('enemy catalogue v1',()=>{
     expect(budget('royal')).toBe(40);
     expect(budget('prismatic')).toBe(76);
     expect(budget('herald')).toBe(96);
+  });
+
+  it('preserves the full budget when Eclipse summons Royal or Herald at generation one',()=>{
+    expect(byId.get('herald')!.children).toEqual([{id:'split',count:4},{id:'dart',count:2}]);
+    expect(budget('royal',[],1)).toBe(40);
+    expect(budget('herald',[],1)).toBe(96);
+    expect(()=>budget('prismatic',[],1)).toThrow(/Generation >3/);
   });
 
   it('does not share mutation-prone state between runs',()=>{
